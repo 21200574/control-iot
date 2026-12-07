@@ -1,23 +1,23 @@
-import { CONFIG } from './config.js?v=15';
-import * as api from './api.js?v=15';
-import * as auth from './auth.js?v=15';
-import * as ui from './ui.js?v=15';
-import { createCommands } from './commands.js?v=15';
-import { createDemo } from './demo.js?v=15';
-import { createJoystick } from './joystick.js?v=15';
-import { createSocket } from './websocket.js?v=15';
-import { startHealth } from './health.js?v=15';
-import { createNav } from './nav.js?v=15';
-import { createMonitor } from './monitor.js?v=15';
-import { createAdmin } from './admin.js?v=15';
-import { nombreComando } from './format.js?v=15';
+import { CONFIG } from './config.js?v=16';
+import * as api from './api.js?v=16';
+import * as auth from './auth.js?v=16';
+import * as ui from './ui.js?v=16';
+import { createCommands } from './commands.js?v=16';
+import { createDemo } from './demo.js?v=16';
+import { createJoystick } from './joystick.js?v=16';
+import { createSocket } from './websocket.js?v=16';
+import { startHealth } from './health.js?v=16';
+import { createNav } from './nav.js?v=16';
+import { createMonitor } from './monitor.js?v=16';
+import { createAdmin } from './admin.js?v=16';
+import { nombreComando } from './format.js?v=16';
 
 const $ = id => document.getElementById(id);
 const FASES = { solicitado: 'Solicitado', aceptado: 'Aceptado por la API', evento: 'Evento recibido por WebSocket', error: 'Error' };
 const ETIQUETAS = {
-  adelante: 'Adelante', atras: 'Retroceder', izquierda: 'Girar brazo izquierda', derecha: 'Girar brazo derecha',
-  brazo_arriba: 'Subir brazo', brazo_abajo: 'Bajar brazo', pala_abrir: 'Girar derecha', pala_cerrar: 'Girar izquierda',
-  silencio_on: 'Activar silencio', silencio_off: 'Desactivar silencio', luz_on: 'Encender luz', luz_off: 'Apagar luz', detener: 'DETENER',
+  adelante: 'AVANZAR', atras: 'RETROCEDER', izquierda: 'GIRAR BRAZO IZQUIERDA', derecha: 'GIRAR BRAZO DERECHA',
+  brazo_arriba: 'SUBIR BRAZO', brazo_abajo: 'BAJAR BRAZO', pala_abrir: 'GIRAR DERECHA', pala_cerrar: 'GIRAR IZQUIERDA',
+  silencio_on: 'ACTIVAR SILENCIO', silencio_off: 'DESACTIVAR SILENCIO', luz_on: 'ENCENDER LUZ', luz_off: 'APAGAR LUZ', detener: 'DETENER',
 };
 
 // Silencio y Luz son interruptores con un comando distinto para cada estado, así el WebSocket los diferencia.

@@ -18,16 +18,16 @@ export const hora = t => (t == null ? '—' : HORA.format(t));
 
 // Nombre que se MUESTRA de cada comando. La base de datos y el ESP32 siguen usando los nombres
 // originales (AVANZAR, CERRAR_PALA...) como identificador: aquí solo cambia la etiqueta.
-// Joystick 1: Adelante, Retroceder, Girar brazo izquierda/derecha.
-// Joystick 2: Subir/Bajar brazo, Girar izquierda/derecha.
+// Siempre en MAYÚSCULAS. Joystick 1: AVANZAR, RETROCEDER, GIRAR BRAZO IZQUIERDA/DERECHA.
+// Joystick 2: SUBIR/BAJAR BRAZO, GIRAR IZQUIERDA/DERECHA.
 const NOMBRE_VISIBLE = {
-  'avanzar': 'Adelante', 'retroceder': 'Retroceder',
-  'girar izquierda': 'Girar brazo izquierda', 'girar derecha': 'Girar brazo derecha',
-  'subir brazo': 'Subir brazo', 'bajar brazo': 'Bajar brazo',
-  'cerrar pala': 'Girar izquierda', 'abrir pala': 'Girar derecha',
-  'luz encender': 'Encender luz', 'luz apagar': 'Apagar luz',
-  'silencio activar': 'Activar silencio', 'silencio desactivar': 'Desactivar silencio',
+  'avanzar': 'AVANZAR', 'retroceder': 'RETROCEDER',
+  'girar izquierda': 'GIRAR BRAZO IZQUIERDA', 'girar derecha': 'GIRAR BRAZO DERECHA',
+  'subir brazo': 'SUBIR BRAZO', 'bajar brazo': 'BAJAR BRAZO',
+  'cerrar pala': 'GIRAR IZQUIERDA', 'abrir pala': 'GIRAR DERECHA',
+  'luz encender': 'ENCENDER LUZ', 'luz apagar': 'APAGAR LUZ',
+  'silencio activar': 'ACTIVAR SILENCIO', 'silencio desactivar': 'DESACTIVAR SILENCIO',
   'detener': 'DETENER', 'demo': 'DEMO',
 };
 const normNombre = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim().toLowerCase();
-export const nombreComando = s => NOMBRE_VISIBLE[normNombre(s)] ?? String(s ?? '').replace(/_/g, ' ');
+export const nombreComando = s => NOMBRE_VISIBLE[normNombre(s)] ?? String(s ?? '').replace(/_/g, ' ').toUpperCase();

@@ -1,9 +1,9 @@
-import { http } from './api.js?v=15';
-import { nombreComando } from './format.js?v=15';
+import { http } from './api.js?v=16';
+import { nombreComando } from './format.js?v=16';
 import {
   el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, kpi, fmt,
   accion, pedir, graficaBarras, ranking, cuentaRegresiva,
-} from './admin-ui.js?v=15';
+} from './admin-ui.js?v=16';
 
 const si = (v, ok = 'Sí', no = 'No') => insignia(v ? ok : no, v ? 'ok' : '');
 const ROL_TIPO = { ADMIN: 'acc', USUARIO: 'orq', INVITADO: 'warn' };
