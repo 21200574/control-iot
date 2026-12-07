@@ -21,14 +21,15 @@ export function crearVisor({ THREE, OrbitControls, contenedor, modelo, movimient
   escena.fog = new THREE.Fog(0x0d1626, 0.7, 2.2);
 
   const camara = new THREE.PerspectiveCamera(40, 1, 0.003, 12);
-  const VISTA = { pos: new THREE.Vector3(0.17, 0.11, 0.2), objetivo: new THREE.Vector3(0.015, 0.03, 0) };
+  const CENTRO = 0.035;   // el centro visual de la excavadora queda 3.5 cm delante del centro del chasis (por el brazo)
+  const VISTA = { pos: new THREE.Vector3(0.19, 0.11, 0.2), objetivo: new THREE.Vector3(CENTRO, 0.03, 0) };
   camara.position.copy(VISTA.pos);
 
   const controles = new OrbitControls(camara, renderer.domElement);
   controles.target.copy(VISTA.objetivo);
   controles.enableDamping = true;
   controles.minDistance = 0.06;
-  controles.maxDistance = 1.2;
+  controles.maxDistance = 1.5;
   controles.maxPolarAngle = Math.PI * 0.495;     // no pasa por debajo del suelo
   controles.update();
 
@@ -51,10 +52,19 @@ export function crearVisor({ THREE, OrbitControls, contenedor, modelo, movimient
   escena.add(suelo, reja, modelo.raiz);
 
   // Tamaño ligado al contenedor
+  // En pantallitas angostas/altas se aleja la cámara para que la excavadora completa quepa.
+  const distanciaBase = VISTA.pos.distanceTo(VISTA.objetivo);
+  const factorAspecto = () => Math.min(2.6, Math.max(1, 1.3 / camara.aspect));
+  function encuadrar() {
+    const dir = camara.position.clone().sub(controles.target).normalize();
+    camara.position.copy(controles.target).addScaledVector(dir, distanciaBase * factorAspecto());
+    controles.update();
+  }
   function ajustar() {
     const w = Math.max(1, contenedor.clientWidth), h = Math.max(1, contenedor.clientHeight);
     renderer.setSize(w, h, false);
     camara.aspect = w / h; camara.updateProjectionMatrix();
+    encuadrar();
   }
   const ro = new ResizeObserver(ajustar); ro.observe(contenedor); ajustar();
 
@@ -72,7 +82,7 @@ export function crearVisor({ THREE, OrbitControls, contenedor, modelo, movimient
     modelo.aplicarPose(pose);
     sol.position.set(pose.x + 0.3, 0.5, pose.z + 0.22); sol.target.position.set(pose.x, 0, pose.z);
     if (seguir) {
-      objetivoChasis.set(pose.x, VISTA.objetivo.y, pose.z);
+      objetivoChasis.set(pose.x + CENTRO * Math.cos(pose.rumbo), VISTA.objetivo.y, pose.z - CENTRO * Math.sin(pose.rumbo));
       const delta = objetivoChasis.clone().sub(controles.target).multiplyScalar(Math.min(1, dt * 4));
       controles.target.add(delta); camara.position.add(delta);
     }
@@ -94,7 +104,7 @@ export function crearVisor({ THREE, OrbitControls, contenedor, modelo, movimient
       const p = movimiento.pose();
       controles.target.set(p.x + VISTA.objetivo.x, VISTA.objetivo.y, p.z + VISTA.objetivo.z);
       camara.position.set(p.x + VISTA.pos.x, VISTA.pos.y, p.z + VISTA.pos.z);
-      controles.update();
+      encuadrar();
     },
     // Vistas fijas para comparar con las fotografías (Prueba A).
     vista(nombre) {
@@ -105,7 +115,8 @@ export function crearVisor({ THREE, OrbitControls, contenedor, modelo, movimient
       }[nombre];
       if (!pos) return;
       controles.target.copy(o);
-      camara.position.set(o.x + pos[0], pos[1], o.z + pos[2]);
+      const f = factorAspecto();
+      camara.position.set(o.x + pos[0] * f, pos[1] * f, o.z + pos[2] * f);
       controles.update();
     },
     seguir(v) { seguir = Boolean(v); },

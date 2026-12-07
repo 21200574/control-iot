@@ -1,29 +1,20 @@
-import { CONFIG } from './config.js?v=17';
-import * as api from './api.js?v=17';
-import * as auth from './auth.js?v=17';
-import * as ui from './ui.js?v=17';
-import { createCommands } from './commands.js?v=17';
-import { createDemo } from './demo.js?v=17';
-import { createJoystick } from './joystick.js?v=17';
-import { createSocket } from './websocket.js?v=17';
-import { startHealth } from './health.js?v=17';
-import { createNav } from './nav.js?v=17';
-import { createMonitor } from './monitor.js?v=17';
-import { createAdmin } from './admin.js?v=17';
-import { nombreComando } from './format.js?v=17';
+import { CONFIG } from './config.js?v=18';
+import * as api from './api.js?v=18';
+import * as auth from './auth.js?v=18';
+import * as ui from './ui.js?v=18';
+import { createCommands } from './commands.js?v=18';
+import { createDemo } from './demo.js?v=18';
+import { createJoystick } from './joystick.js?v=18';
+import { createSocket } from './websocket.js?v=18';
+import { startHealth } from './health.js?v=18';
+import { createNav } from './nav.js?v=18';
+import { createMonitor } from './monitor.js?v=18';
+import { createAdmin } from './admin.js?v=18';
+import { nombreComando } from './format.js?v=18';
 
-// Gemelo digital (práctica 5.4): se carga solo al abrir la vista #gemelo (Three.js pesa).
-let gemelo = null, cargandoGemelo = null;
+// Gemelo digital (práctica 5.4): pantallita 3D en Control (con las 4 entradas) y en Monitoreo.
+let gemelo = null;
 let wsEstado = 'desconectado', apiOk = false;
-async function abrirGemelo() {
-  if (gemelo) return gemelo.activar();
-  if (cargandoGemelo) return cargandoGemelo;
-  cargandoGemelo = import('./twin/twin-app.js?v=17')
-    .then(m => m.iniciarGemelo({ commands, CONFIG, auth, createJoystick, wsEstado: () => wsEstado, apiOk: () => apiOk }))
-    .then(g => { gemelo = g; if (vistaActual !== 'gemelo') g.desactivar(); })
-    .catch(e => { console.error(e); cargandoGemelo = null; ui.setAction(`No se pudo abrir el gemelo digital: ${e.message}`, 'error'); });
-  return cargandoGemelo;
-}
 
 const $ = id => document.getElementById(id);
 const FASES = { solicitado: 'Solicitado', aceptado: 'Aceptado por la API', evento: 'Evento recibido por WebSocket', error: 'Error' };
@@ -119,18 +110,28 @@ const nav = createNav({
     if (v === 'monitoreo') monitor.activar(); else monitor.desactivar();
     if (v === 'administracion') admin.activar(); else admin.desactivar();
     if (v === 'control') recargarDemos();       // por si se editaron demos en ADMINISTRACIÓN
-    if (v === 'gemelo') abrirGemelo(); else gemelo?.desactivar();
+    gemelo?.alEntrarVista(v);
   },
 });
 
 // Botones (Silencio, Luz, DETENER): cada pulsación envía su comando. Joysticks: solo al cambiar de dirección.
-document.querySelectorAll('.cmd[data-cmd]').forEach(b => b.addEventListener('click', () => commands.send(b.dataset.cmd)));
+// En modo DEMO (predeterminado) el gemelo atiende joysticks y botones sin tráfico físico; en REAL se
+// usa el flujo de siempre (REST con prioridad de DETENER) y el modelo sigue los eventos WSS.
+document.querySelectorAll('.cmd[data-cmd]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.cmd === 'detener' && gemelo) { gemelo.detener(); return; }
+  commands.send(b.dataset.cmd);
+}));
 document.querySelectorAll('.cmd[data-toggle]').forEach(b => b.addEventListener('click', () => {
   const g = b.dataset.toggle;
+  if (!gemelo || gemelo.interruptor(g)) return;
   deseado[g] = !deseado[g];
   commands.send(INTERRUPTORES[g][deseado[g] ? 'on' : 'off'].clave);
 }));
-const joystick = claves => ({ claves, onDirection: c => commands.send(c, true), onRelease: () => commands.stop(false) });
+const joystick = claves => ({
+  claves,
+  onDirection: c => { if (!gemelo) return ui.setAction('Cargando el modelo 3D…', 'info'); if (!gemelo.joystick(c)) commands.send(c, true); },
+  onRelease: () => { if (gemelo && !gemelo.joystickSoltar()) commands.stop(false); },
+});
 createJoystick($('stick-mov'), joystick({ arriba: 'adelante', abajo: 'atras', izquierda: 'izquierda', derecha: 'derecha' }));
 createJoystick($('stick-brazo'), joystick({ arriba: 'brazo_arriba', abajo: 'brazo_abajo', izquierda: 'pala_cerrar', derecha: 'pala_abrir' }));
 
@@ -194,8 +195,8 @@ auth.onChange(async (sesion, motivo) => {
   if (sesion) {
     if (dialogo.open) dialogo.close();
     const invitado = sesion.usuario.rol === 'INVITADO';
-    nav.permitir(invitado ? ['control', 'gemelo'] : ['control', 'gemelo', 'monitoreo', 'administracion']);   // el invitado: CONTROL y el gemelo
-    if (invitado && location.hash !== '#gemelo') location.hash = '#control';
+    nav.permitir(invitado ? ['control'] : ['control', 'monitoreo', 'administracion']);   // el invitado solo tiene CONTROL
+    if (invitado) location.hash = '#control';
     ui.setAction('Sesión iniciada. Cargando tus vehículos…', 'info');
     admin.onSesion(sesion.usuario);
     await cargarUnidades();
@@ -205,7 +206,7 @@ auth.onChange(async (sesion, motivo) => {
   // Sin sesión: se corta todo y se pide iniciar de nuevo
   detenerVigilante();
   gemelo?.onSesion(false);
-  nav.permitir(['control', 'gemelo', 'monitoreo', 'administracion']);
+  nav.permitir(['control', 'monitoreo', 'administracion']);
   socket.stop();
   unidades = [];
   limpiarControl();
@@ -325,12 +326,18 @@ async function seleccionarUnidad(id) {
   if (vistaActual === 'monitoreo') monitor.activar();
 }
 
+// DEMO de la BD: en DEMO se reproduce en el simulador; en REAL la ejecuta el servidor.
+function iniciarDemo(idDemo) {
+  if (gemelo && gemelo.demo(idDemo)) return;
+  demo.iniciar(idDemo);
+}
+
 async function recargarDemos() {
   const id = CONFIG.VEHICLE_ID;
   if (!auth.usuario() || !id || auth.rol() === 'INVITADO') return;
   try {
     const demos = await api.getDemos(id);
-    if (id === CONFIG.VEHICLE_ID && auth.rol() !== 'INVITADO') ui.renderDemos(demos.filter(d => d.activo), idDemo => demo.iniciar(idDemo));
+    if (id === CONFIG.VEHICLE_ID && auth.rol() !== 'INVITADO') ui.renderDemos(demos.filter(d => d.activo), idDemo => iniciarDemo(idDemo));
   } catch { /* se conserva la lista actual */ }
 }
 
@@ -345,7 +352,7 @@ async function cargarCatalogo(id) {
   if (id !== CONFIG.VEHICLE_ID) return;        // se cambió de unidad mientras se consultaba
 
   // Los botones DEMO salen de la base de datos y no dependen del catálogo de comandos.
-  ui.renderDemos(auth.rol() !== 'INVITADO' && demos.status === 'fulfilled' && Array.isArray(demos.value) ? demos.value.filter(d => d.activo) : [], idDemo => demo.iniciar(idDemo));   // el invitado no ejecuta DEMO
+  ui.renderDemos(auth.rol() !== 'INVITADO' && demos.status === 'fulfilled' && Array.isArray(demos.value) ? demos.value.filter(d => d.activo) : [], idDemo => iniciarDemo(idDemo));   // el invitado no ejecuta DEMO
 
   if (cmds.status !== 'fulfilled') {
     return ui.setAction(`No se pudo cargar el catálogo: ${cmds.reason.message}.`, 'error');
@@ -373,6 +380,14 @@ function init() {
   ui.setIndicator('db', 'sin_verificar');
   ui.setUsuario(null);
   ui.setAction('Inicia sesión para controlar el vehículo.', 'info');
+  import('./twin/twin-app.js?v=18')
+    .then(m => m.iniciarGemelo({
+      commands, CONFIG, auth, api, ui, onStatus,
+      wsEstado: () => wsEstado, apiOk: () => apiOk,
+      alInterruptor: (g, valor) => { encendido[g] = valor; deseado[g] = valor; ui.setToggle(g, valor, INTERRUPTORES[g][valor ? 'on' : 'off']); },
+    }))
+    .then(g => { gemelo = g; g.alEntrarVista(vistaActual); })
+    .catch(e => { console.error(e); ui.setAction(`No se pudo cargar el gemelo digital 3D: ${e.message}`, 'error'); });
   startHealth({
     onApi: s => { ui.setIndicator('api', s); if (s !== 'comprobando') { apiOk = s === 'disponible'; gemelo?.onApi(apiOk); } },
     onDb: s => ui.setIndicator('db', s),

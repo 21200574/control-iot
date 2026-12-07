@@ -1,5 +1,5 @@
-import * as api from './api.js?v=17';
-import { CONFIG, NOMBRES } from './config.js?v=17';
+import * as api from './api.js?v=18';
+import { CONFIG, NOMBRES } from './config.js?v=18';
 
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim().toLowerCase();
 
@@ -109,7 +109,7 @@ export function createCommands({ onStatus, onAccepted = () => {}, onDemoState = 
   async function enviarDirecto(clave) {
     if (!tiene(clave)) throw new Error(Object.keys(idPorClave).length ? `«${clave}» no existe en el catálogo` : 'El catálogo aún no se cargó');
     if (clave === 'detener') gen++;                   // invalida respuestas tardías de la cola normal
-    ultimo = clave;
+    ultimo = clave; actual = clave;                 // el evento WSS se marca en el seguimiento
     return enviar(clave);
   }
 

@@ -224,6 +224,8 @@ export function construirExcavadora(THREE, M) {
   bucketPivot.position.set(Ls, 0, 0);
   stick.add(bucketPivot);
   const bucket = g('bucket');
+  // Espejo sobre el eje del brazo: la boca del cucharón mira hacia la máquina (retroexcavadora), como la unidad real.
+  bucket.scale.y = -1;
   bucketPivot.add(bucket);
   const B = M.cucharon;
   // cucharón gris: placa trasera curva aproximada con 3 placas + laterales + dientes

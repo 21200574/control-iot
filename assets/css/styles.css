@@ -352,26 +352,50 @@ dialog.adm-dlg{width:min(92vw,380px)}
 .adm-prev{padding:.5rem;border:1px dashed var(--line);border-radius:10px;min-height:2.4rem}
 
 /* ===================== Gemelo digital (práctica 5.4) ===================== */
-.app:not([data-vista="gemelo"]) .v-gemelo{display:none}
-.app[data-vista="gemelo"] .v-control,.app[data-vista="gemelo"] .v-monitor,.app[data-vista="gemelo"] .v-admin{display:none}
-.a-twin{grid-area:twin}
-.app[data-vista="gemelo"]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "twin" "foot"}
-.tw{min-height:0;display:grid;gap:.45rem;grid-template-rows:minmax(240px,1.2fr) minmax(0,1fr)}
-@media (orientation:landscape){.tw{grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);grid-template-rows:minmax(0,1fr)}}
-.tw-visor-caja{position:relative;min-height:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0d1626}
-.tw-visor{position:absolute;inset:0}
-.tw-visor canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
-.tw-carga{position:absolute;inset:0;display:flex;gap:.6rem;align-items:center;justify-content:center;color:var(--muted);font-family:var(--display);text-align:center;padding:1rem;background:rgba(10,16,48,.6);z-index:2}
-.tw-carga[hidden]{display:none}
-.tw-spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--plasma);animation:tw-gira 1s linear infinite}
+/* Vista Control: barra de entrada + (joysticks o panel de la entrada) + pantallita 3D + botones + estado. */
+.a-barra{grid-area:barra}.a-panel{grid-area:panel}.a-twin{grid-area:twin}.a-twinm{grid-area:twinm}
+.app[data-vista="control"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) minmax(150px,1.05fr) auto auto auto;
+  grid-template-areas:"top top" "barra barra" "stickA stickB" "twin twin" "pad pad" "status status" "foot foot"}
+.app[data-vista="control"]:not([data-entrada="joystick"]){grid-template-areas:"top top" "barra barra" "panel panel" "twin twin" "pad pad" "status status" "foot foot"}
+@media (orientation:landscape){
+  .app[data-vista="control"]{grid-template-columns:minmax(0,1fr) minmax(250px,1.35fr) minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+    grid-template-areas:"top top top" "barra barra barra" "stickA twin stickB" "stickA pad stickB" "status status status" "foot foot foot"}
+  .app[data-vista="control"]:not([data-entrada="joystick"]){grid-template-columns:minmax(0,1fr) minmax(250px,1.35fr);
+    grid-template-areas:"top top" "barra barra" "panel twin" "panel pad" "status status" "foot foot"}
+}
+.app[data-entrada="joystick"] .a-panel,.app:not([data-entrada="joystick"]) .stick{display:none}
+.app:not([data-vista="control"]) .a-barra,.app:not([data-vista="control"]) .a-panel,.app:not([data-vista="control"]) .a-twin{display:none}
+.barra{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;justify-content:space-between}
+.barra .tw-tabs{flex:1 1 300px}
+.entrada-panel{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.45rem;padding:.55rem;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.gemelo-slot{min-height:0;position:relative}
+/* Monitoreo: la pantallita sigue a la unidad por WSS */
+.app[data-vista="monitoreo"]{grid-template-rows:auto auto minmax(150px,1fr) minmax(0,1fr) auto;grid-template-areas:"top" "ultimo" "twinm" "tabla" "foot"}
+@media (orientation:landscape){.app[data-vista="monitoreo"]{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top top" "ultimo tabla" "twinm tabla" "foot foot"}}
+
+/* Pantallita 3D (mini-gemelo.js) */
+.gm{position:absolute;inset:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0d1626}
+.gm-visor{position:absolute;inset:0}
+.gm-visor canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.gm-carga{position:absolute;inset:0;display:flex;gap:.6rem;align-items:center;justify-content:center;color:#a3b4dc;font:600 .85rem/1.2 var(--display);text-align:center;padding:1rem;background:rgba(10,16,48,.6);z-index:2}
+.gm-carga[hidden]{display:none}
+.gm-spin{width:20px;height:20px;border-radius:50%;border:3px solid rgba(128,168,255,.3);border-top-color:#3de3ff;animation:tw-gira 1s linear infinite}
 @keyframes tw-gira{to{transform:rotate(360deg)}}
-.tw-hud{position:absolute;top:.45rem;left:.45rem;right:.45rem;display:flex;flex-wrap:wrap;gap:.3rem;pointer-events:none;z-index:1}
-.tw-badge{font:600 .72rem/1 var(--display);padding:.32rem .55rem;border-radius:999px;background:rgba(8,14,44,.78);border:1px solid var(--line);color:#e8f0ff}
-.tw-badge:empty{display:none}
-.tw[data-modo="REAL"] .tw-badge-modo{background:#7a1027;border-color:#ff7a93}
-.tw-badge[data-pose="estimada"]{border-color:#ffc857;color:#ffe2a3}
-.tw-badge[data-pose="desconocida"]{background:#5b3a00;border-color:#ffc857;color:#fff}
-.tw-herr{position:absolute;left:.45rem;bottom:.45rem;right:7.6rem;display:flex;flex-wrap:wrap;gap:.25rem;z-index:1}
+.gm-hud{position:absolute;top:.35rem;left:.35rem;right:.35rem;display:flex;flex-wrap:wrap;gap:.25rem;pointer-events:none;z-index:1}
+.gm-badge{font:600 .68rem/1 var(--display);padding:.28rem .5rem;border-radius:999px;background:rgba(8,14,44,.8);border:1px solid rgba(128,168,255,.35);color:#e8f0ff}
+.gm-badge:empty{display:none}
+.gm-modo[data-modo="REAL"]{background:#7a1027;border-color:#ff7a93}
+.gm-modo[data-modo="ESPEJO"]{border-color:#3de3ff}
+.gm-pose[data-pose="estimada"]{border-color:#ffc857;color:#ffe2a3}
+.gm-pose[data-pose="desconocida"]{background:#5b3a00;border-color:#ffc857}
+.gm-ult{border-color:#4df0a0}
+.gm-pie{position:absolute;left:.35rem;right:.35rem;bottom:.35rem;display:flex;flex-wrap:wrap;gap:.25rem;align-items:center;z-index:1}
+.gm-dato{font:600 .66rem/1 var(--display);color:#a3b4dc;background:rgba(8,14,44,.7);padding:.25rem .4rem;border-radius:6px}
+.gm-vistas,.gm-b{font:600 .68rem/1 var(--display);padding:.32rem .45rem;border-radius:8px;border:1px solid rgba(128,168,255,.35);background:rgba(8,14,44,.85);color:#e8f0ff;cursor:pointer;min-height:28px}
+.gm-vistas{margin-left:auto}
+.gm-b:focus-visible,.gm-vistas:focus-visible{outline:2px solid #3de3ff;outline-offset:2px}
 .tw-b{font:600 .74rem/1 var(--display);padding:.42rem .55rem;border-radius:9px;border:1px solid var(--line);background:rgba(8,14,44,.8);color:#e8f0ff;cursor:pointer;min-height:32px}
 .tw-b:disabled{opacity:.45;cursor:not-allowed}
 .tw-b:focus-visible,.tw-tabs button:focus-visible,.tw-seg button:focus-visible{outline:2px solid var(--plasma);outline-offset:2px}

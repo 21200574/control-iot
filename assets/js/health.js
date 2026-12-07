@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=17';
-import { ping } from './api.js?v=17';
+import { CONFIG } from './config.js?v=18';
+import { ping } from './api.js?v=18';
 
 export function startHealth({ onApi, onDb }) {
   let ultimo = '';

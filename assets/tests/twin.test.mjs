@@ -220,3 +220,16 @@ test('volver a DEMO detiene todo', () => {
   assert.equal(mov.enMovimiento(), false);
   assert.equal(s.estado().modo, MODOS.DEMO);
 });
+
+test('ESPEJO (Monitoreo) sigue eventos WSS sin armar y no acepta comandos locales', () => {
+  const { s, mov } = armarSync();
+  s.espejo();
+  assert.equal(s.estado().modo, MODOS.ESPEJO);
+  assert.equal(s.local('AVANZAR', 'joystick', 500).ok, false);
+  assert.equal(s.evento(ev(1, '2026-12-07T11:00:00')).aplicado, true);
+  assert.equal(mov.enMovimiento(), true);
+  s.falla('WSS');
+  assert.equal(mov.enMovimiento(), false);
+  assert.equal(s.estado().pose, POSE.DESCONOCIDA);
+  assert.equal(s.estado().modo, MODOS.ESPEJO);
+});

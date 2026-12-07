@@ -1,4 +1,4 @@
-import * as api from './api.js?v=17';
+import * as api from './api.js?v=18';
 
 // Sesión en memoria: al recargar la página se vuelve a iniciar sesión.
 let sesion = null;

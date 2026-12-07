@@ -1,11 +1,11 @@
 // Entrada 3: GIROSCOPIO y acelerómetro del teléfono (práctica 5.2). Misma lógica: calibración neutral,
 // inclinación/rotación relativas con histéresis, sacudida = pulso de 1 s del brazo, y habilitación
 // MANTENIDA (solo se mueve mientras se mantiene presionado el botón). Las lecturas no salen del teléfono.
-import { CONFIG_GIRO } from '../../entradas/giro/config-giro.js?v=17';
-import { crearSensores, disponibilidad } from '../../entradas/giro/sensor-manager.js?v=17';
-import { calibrar, relativa, filtrar, clasificar, muestraValida, pantallaValida } from '../../entradas/giro/orientation-engine.js?v=17';
-import { paso, ESTADO_INICIAL, aceleracionLineal, proyectarVertical, validarGravedad } from '../../entradas/giro/shake-engine.js?v=17';
-import { crearControlador, ESTADOS } from '../../entradas/giro/command-controller.js?v=17';
+import { CONFIG_GIRO } from '../../entradas/giro/config-giro.js?v=18';
+import { crearSensores, disponibilidad } from '../../entradas/giro/sensor-manager.js?v=18';
+import { calibrar, relativa, filtrar, clasificar, muestraValida, pantallaValida } from '../../entradas/giro/orientation-engine.js?v=18';
+import { paso, ESTADO_INICIAL, aceleracionLineal, proyectarVertical, validarGravedad } from '../../entradas/giro/shake-engine.js?v=18';
+import { crearControlador, ESTADOS } from '../../entradas/giro/command-controller.js?v=18';
 
 const TEXTO = {
   adelante: 'Inclinado al frente → AVANZAR', atras: 'Inclinado atrás → RETROCEDER',

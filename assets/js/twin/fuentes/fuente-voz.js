@@ -2,10 +2,10 @@
 // hasta 2 s de silencio, la IA (Gemini/Groq en el servicio auxiliar del EC2) propone un comando JSON,
 // se valida otra vez contra el catálogo real y SE CONFIRMA por voz («¿Avanzar? Di sí o no»).
 // «Alto» / «detente» detiene sin IA y sin decir el nombre.
-import { CONFIG_VOZ } from '../../entradas/voz/config-voz.js?v=17';
-import { crearDespertador, crearReconocedorNavegador, reconocimientoDisponible, buscarNombre, esParada, normalizarTexto, ESTADOS_DESP } from '../../entradas/voz/despertador.js?v=17';
-import { crearClienteIA } from '../../entradas/voz/ai-client.js?v=17';
-import { crearControladorVoz, ESTADOS_VOZ, normalizarCodigo } from '../../entradas/voz/voice-controller.js?v=17';
+import { CONFIG_VOZ } from '../../entradas/voz/config-voz.js?v=18';
+import { crearDespertador, crearReconocedorNavegador, reconocimientoDisponible, buscarNombre, esParada, normalizarTexto, ESTADOS_DESP } from '../../entradas/voz/despertador.js?v=18';
+import { crearClienteIA } from '../../entradas/voz/ai-client.js?v=18';
+import { crearControladorVoz, ESTADOS_VOZ, normalizarCodigo } from '../../entradas/voz/voice-controller.js?v=18';
 
 const ACCION = {
   AVANZAR: 'Avanzar', RETROCEDER: 'Retroceder', GIRAR_IZQUIERDA: 'Girar brazo izquierda', GIRAR_DERECHA: 'Girar brazo derecha',

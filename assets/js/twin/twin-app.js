@@ -1,152 +1,86 @@
-// Página «Gemelo digital» (práctica 5.4): orquesta el visor 3D, la cinemática, la sincronización y las
-// 4 entradas (joystick, gestos, giroscopio y voz) dentro de la aplicación CONTROL existente.
-// Reutiliza la sesión, el catálogo, el cliente REST (commands.js/api.js) y el único WebSocket de CONTROL.
+// Gemelo digital dentro de la vista CONTROL (práctica 5.4) y en MONITOREO.
 //
-// Arbitraje: una sola entrada activa; al cambiar de entrada o de modo se envía DETENER.
-// DEMO (predeterminado): las entradas mueven solo el modelo; no hay peticiones de movimiento físico.
-// REAL: las entradas envían por REST y el modelo se mueve SOLO con el evento WSS válido.
-import { MEDIDAS, LIMITES, VELOCIDADES, MOVIMIENTOS, SYNC, CLAVE_A_NOMBRE } from './twin-config.js?v=17';
-import { crearMovimiento } from './twin-motion.js?v=17';
-import { crearSync, MODOS, POSE } from './twin-sync.js?v=17';
-import { construirExcavadora } from './twin-model.js?v=17';
-import { crearVisor } from './twin-view.js?v=17';
-import { crearFuenteJoystick } from './fuentes/fuente-joystick.js?v=17';
-import { crearFuenteGestos } from './fuentes/fuente-gestos.js?v=17';
-import { crearFuenteGiro } from './fuentes/fuente-giro.js?v=17';
-import { crearFuenteVoz } from './fuentes/fuente-voz.js?v=17';
+// CONTROL: barra «Entrada» (Joystick · Gestos · Giroscopio · Voz IA, una sola activa) + DEMO/REAL +
+//          pantallita 3D debajo de los controles. Los joysticks y botones de siempre pasan por aquí:
+//          en DEMO solo mueven el modelo (sin tráfico físico); en REAL envían por REST como antes y el
+//          modelo se mueve SOLO con el evento WSS válido.
+// MONITOREO: la misma pantallita (se mueve de contenedor) en modo ESPEJO: sigue a la unidad por WSS.
+// Cambiar de entrada, de modo o de vista envía DETENER.
+import { CLAVE_A_NOMBRE } from './twin-config.js?v=18';
+import { montarGemelo, MODOS } from './mini-gemelo.js?v=18';
+import { crearFuenteGestos } from './fuentes/fuente-gestos.js?v=18';
+import { crearFuenteGiro } from './fuentes/fuente-giro.js?v=18';
+import { crearFuenteVoz } from './fuentes/fuente-voz.js?v=18';
 
 const $ = id => document.getElementById(id);
-
-// Claves propias del giroscopio (5.2) → claves de CONTROL.
 const TRADUCIR = { cabina_izquierda: 'pala_cerrar', cabina_derecha: 'pala_abrir', pala_subir: 'brazo_arriba', pala_bajar: 'brazo_abajo' };
-const ETIQUETA = {
-  AVANZAR: 'AVANZAR', RETROCEDER: 'RETROCEDER', GIRAR_IZQUIERDA: 'GIRAR BRAZO IZQUIERDA', GIRAR_DERECHA: 'GIRAR BRAZO DERECHA',
-  SUBIR_BRAZO: 'SUBIR BRAZO', BAJAR_BRAZO: 'BAJAR BRAZO', CERRAR_PALA: 'GIRAR IZQUIERDA', ABRIR_PALA: 'GIRAR DERECHA',
-  DETENER: 'DETENER', LUZ_ENCENDER: 'ENCENDER LUZ', LUZ_APAGAR: 'APAGAR LUZ', SILENCIO_ACTIVAR: 'ACTIVAR SILENCIO', SILENCIO_DESACTIVAR: 'DESACTIVAR SILENCIO',
-};
 const NOMBRE_DE_CLAVE = { ...CLAVE_A_NOMBRE, luz_on: 'LUZ_ENCENDER', luz_off: 'LUZ_APAGAR', silencio_on: 'SILENCIO_ACTIVAR', silencio_off: 'SILENCIO_DESACTIVAR' };
 const CLAVE_DE_NOMBRE = Object.fromEntries(Object.entries(NOMBRE_DE_CLAVE).map(([k, v]) => [v, k]));
 
 export async function iniciarGemelo(ctx) {
-  const { commands, CONFIG, auth, createJoystick } = ctx;
+  const { commands, CONFIG, auth, api, ui } = ctx;
+  const app = document.querySelector('.app');
 
-  // ---------------------------------------------------------------- Three.js (carga diferida)
-  $('tw-carga').hidden = false;
-  $('tw-carga-txt').textContent = 'Cargando el modelo 3D…';
-  let THREE, OrbitControls;
-  try {
-    THREE = await import('three');
-    ({ OrbitControls } = await import('../../vendor/three/OrbitControls.js'));
-  } catch (e) {
-    $('tw-carga-txt').textContent = 'No se pudo cargar Three.js (revisa assets/vendor/three). El control sigue disponible en la vista Control.';
-    throw e;
-  }
-
-  // ---------------------------------------------------------------- núcleo
-  const registro = (texto, clase = '') => {
-    const li = document.createElement('li');
-    li.textContent = `${new Date().toLocaleTimeString('es-MX', { hour12: false })} · ${texto}`;
-    if (clase) li.className = clase;
-    const ol = $('tw-log'); ol.prepend(li);
-    while (ol.children.length > 40) ol.lastChild.remove();
-  };
-  const movimiento = crearMovimiento({
-    medidas: MEDIDAS, limites: LIMITES, velocidades: VELOCIDADES, movimientos: MOVIMIENTOS, maxSinStopMs: SYNC.maxSinStopMs,
-    onFin: f => { if (f.motivo === 'límite' || f.motivo === 'plazo') registro(`${ETIQUETA[f.nombre] ?? f.nombre}: se detuvo por ${f.motivo === 'plazo' ? 'fin del plazo' : 'tope del mecanismo'}.`); },
-  });
-  const sync = crearSync({
-    movimiento, sync: SYNC,
+  const gemelo = await montarGemelo({
+    contenedor: $('slot-control'),
     idVehiculo: () => CONFIG.VEHICLE_ID,
     nombrePorId: id => NOMBRE_DE_CLAVE[commands.claveDe(id)] ?? null,
-    onCambio: pintarEstado,
-    onComando: c => { if (c.ok || c.detener) $('tw-ultimo').textContent = `${ETIQUETA[c.nombre] ?? c.nombre} · ${c.origen}`; },
-    onAviso: a => { registro(a, 'mal'); pasos.aviso(a); },
+    onAviso: a => aviso(a),
   });
-  const modelo = construirExcavadora(THREE, MEDIDAS);
-  const visor = crearVisor({
-    THREE, OrbitControls, contenedor: $('tw-visor'), modelo, movimiento, maxDeltaS: SYNC.maxDeltaS,
-    alDibujar: ({ fps }) => { sync.renderizado(); if (fps) $('tw-fps').textContent = `${fps} FPS`; },
-  });
-  let luz = true;            // la excavadora arranca con la luz encendida (igual que CONTROL)
-  let silencio = false;
-  modelo.luz(luz);
 
-  // Seguimiento solicitado → aceptado → reportado (evento WSS)
-  const pasos = {
-    marcar(n, texto, estado = 'ok') {
-      for (let i = 1; i <= 3; i++) { const li = $(`tw-paso-${i}`); if (i > n) li.dataset.estado = ''; }
-      const li = $(`tw-paso-${n}`); li.dataset.estado = estado; li.querySelector('b').textContent = texto;
-    },
-    aviso(t) { $('tw-aviso').textContent = t; },
-  };
-
-  // ---------------------------------------------------------------- salida común de las 4 entradas
-  const esReal = () => { const e = sync.estado(); return e.modo === MODOS.REAL && e.armado; };
+  let luz = true, silencio = false;          // la excavadora arranca con luz encendida y sonido activo
+  let activa = 'joystick';
+  let reproduccion = null;                   // DEMO de la BD reproducida en el simulador
+  const aviso = t => { $('tw-aviso').textContent = t; };
+  const esReal = () => { const e = gemelo.estado(); return e.modo === MODOS.REAL && e.armado; };
+  const enDemo = () => gemelo.estado().modo === MODOS.DEMO;
   const traducir = clave => {
     const k = TRADUCIR[clave] ?? clave;
     if (k === 'luz') return luz ? 'luz_off' : 'luz_on';
     if (k === 'silencio') return silencio ? 'silencio_off' : 'silencio_on';
     return k;
   };
+
+  // ---------------------------------------------------------------- salida común de las entradas
   const salida = {
     real: esReal,
-    registro,
-    aviso: (t, clase) => { registro(t, clase); pasos.aviso(t); },
-    // DEMO: solo el simulador (sin red)
+    registro: t => ui.setAction(t, 'info'),
+    aviso: (t, clase) => { aviso(t); ui.setAction(t, clase === 'mal' ? 'error' : 'info'); },
     simular(claveOriginal, origen) {
       const clave = traducir(claveOriginal);
-      if (clave === 'demo') return registro('DEMO de la base de datos: en modo DEMO del gemelo no se ejecuta (es un recorrido físico).', 'aviso');
-      if (clave === 'luz_on' || clave === 'luz_off') { luz = clave === 'luz_on'; modelo.luz(luz); registro(`${origen}: ${luz ? 'luz encendida' : 'luz apagada'} (simulado)`); return; }
-      if (clave === 'silencio_on' || clave === 'silencio_off') { silencio = clave === 'silencio_on'; registro(`${origen}: ${silencio ? 'silencio' : 'sonido'} (simulado)`); return; }
+      if (clave === 'demo') return ui.setAction('DEMO: usa los botones DEMO de abajo.', 'info');
+      if (clave === 'luz_on' || clave === 'luz_off') { luz = clave === 'luz_on'; gemelo.luz(luz); ctx.alInterruptor('luz', luz); return; }
+      if (clave === 'silencio_on' || clave === 'silencio_off') { silencio = clave === 'silencio_on'; ctx.alInterruptor('silencio', silencio); return; }
       const nombre = NOMBRE_DE_CLAVE[clave];
-      if (!nombre) return registro(`${origen}: «${claveOriginal}» no tiene movimiento en el gemelo.`, 'aviso');
-      const r = sync.local(nombre, origen, 0);
-      pasos.marcar(1, `${ETIQUETA[nombre] ?? nombre} (DEMO)`, r.ok || r.detener ? 'ok' : 'mal');
+      if (!nombre) return;
+      gemelo.local(nombre, origen, 0);
+      ui.setAction(`DEMO (${origen}): ${gemelo.etiqueta(nombre)} — solo el modelo 3D, sin mover la excavadora`, 'info');
     },
-    // REAL: REST; el modelo espera el evento WSS
     async enviar(claveOriginal) {
       const clave = traducir(claveOriginal);
-      if (clave === 'demo') throw new Error('La DEMO de la base de datos se ejecuta desde la vista Control');
-      const nombre = NOMBRE_DE_CLAVE[clave] ?? clave;
-      pasos.marcar(1, ETIQUETA[nombre] ?? nombre);
-      const t0 = performance.now();
+      if (clave === 'demo') throw new Error('La DEMO se ejecuta con los botones DEMO');
+      ctx.onStatus('solicitado', clave);
       try {
         const r = await commands.enviarDirecto(clave);
-        if (clave === 'luz_on' || clave === 'luz_off') luz = clave === 'luz_on';
-        if (clave === 'silencio_on' || clave === 'silencio_off') silencio = clave === 'silencio_on';
-        pasos.marcar(2, `HTTP aceptado · ${Math.round(performance.now() - t0)} ms`);
+        if (clave === 'luz_on' || clave === 'luz_off') { luz = clave === 'luz_on'; ctx.alInterruptor('luz', luz); }
+        if (clave === 'silencio_on' || clave === 'silencio_off') { silencio = clave === 'silencio_on'; ctx.alInterruptor('silencio', silencio); }
+        ctx.onStatus('aceptado', clave);
         return r;
-      } catch (e) {
-        pasos.marcar(2, `Error: ${e.message}`, 'mal');
-        throw e;
-      }
-    },
-    // Joystick: decide DEMO/REAL aquí
-    ordenar(clave, origen) {
-      if (esReal()) salida.enviar(clave).catch(e => registro(`${origen}: no se envió ${clave}: ${e.message}`, 'mal'));
-      else salida.simular(clave, origen);
+      } catch (e) { ctx.onStatus('error', clave, e.message); throw e; }
     },
   };
 
-  // Catálogo para la voz
+  // ---------------------------------------------------------------- entradas 2, 3 y 4
   const catalogo = {
     token: () => auth.token(),
     listo: () => commands.tiene('detener'),
     permitidos: () => new Set(Object.keys(CLAVE_DE_NOMBRE).filter(n => commands.tiene(CLAVE_DE_NOMBRE[n]))),
     claveDeCodigo: codigo => { const k = CLAVE_DE_NOMBRE[codigo]; return k && commands.tiene(k) ? k : null; },
   };
-
-  // ---------------------------------------------------------------- las 4 entradas y el árbitro
   const fuentes = {
-    joystick: crearFuenteJoystick({ createJoystick, elMov: $('tw-stick-a'), elBrazo: $('tw-stick-b'), salida }),
-    gestos: crearFuenteGestos({
-      salida,
-      els: { video: $('tw-video'), iniciar: $('tw-g-iniciar'), cerrar: $('tw-g-cerrar'), mensaje: $('tw-g-msg'), izq: $('tw-g-izq'), der: $('tw-g-der'), estado: $('tw-g-estado'), rearme: $('tw-g-rearme') },
-    }),
-    giroscopio: crearFuenteGiro({
-      salida,
-      els: { activar: $('tw-s-activar'), calibrar: $('tw-s-calibrar'), mantener: $('tw-s-mantener'), mensaje: $('tw-s-msg'), lectura: $('tw-s-lectura'), estado: $('tw-s-estado'), rearme: $('tw-s-rearme') },
-    }),
+    joystick: { nombre: 'joystick', activar() {}, desactivar() {}, detener() {}, cambioModo() {} },
+    gestos: crearFuenteGestos({ salida, els: { video: $('tw-video'), iniciar: $('tw-g-iniciar'), cerrar: $('tw-g-cerrar'), mensaje: $('tw-g-msg'), izq: $('tw-g-izq'), der: $('tw-g-der'), estado: $('tw-g-estado'), rearme: $('tw-g-rearme') } }),
+    giroscopio: crearFuenteGiro({ salida, els: { activar: $('tw-s-activar'), calibrar: $('tw-s-calibrar'), mantener: $('tw-s-mantener'), mensaje: $('tw-s-msg'), lectura: $('tw-s-lectura'), estado: $('tw-s-estado'), rearme: $('tw-s-rearme') } }),
     voz: crearFuenteVoz({
       salida, catalogo,
       els: {
@@ -156,19 +90,20 @@ export async function iniciarGemelo(ctx) {
       },
     }),
   };
-  let activa = 'joystick';
 
+  // ---------------------------------------------------------------- DETENER y árbitro
+  function pararReproduccion() { if (reproduccion) { reproduccion.cancelada = true; reproduccion = null; } }
   function detenerTodo(motivo) {
+    pararReproduccion();
     fuentes[activa].detener(motivo);
-    if (esReal()) {
-      salida.enviar('detener').catch(() => salida.aviso('No se pudo confirmar el DETENER físico (sin red o API caída). Revisa la excavadora.', 'mal'));
-    } else if (sync.estado().modo === MODOS.DEMO) sync.local('DETENER', motivo, 0);
+    if (esReal()) commands.stop(true);
+    else gemelo.local('DETENER', motivo, 0);
   }
 
   function mostrarFuente(nombre) {
+    app.dataset.entrada = nombre;
     for (const b of document.querySelectorAll('[data-tw-fuente]')) b.setAttribute('aria-selected', String(b.dataset.twFuente === nombre));
     for (const p of document.querySelectorAll('[data-tw-panel]')) p.hidden = p.dataset.twPanel !== nombre;
-    $('tw-modalidad').textContent = nombre;
   }
   function elegirFuente(nombre) {
     if (nombre === activa) return;
@@ -177,81 +112,89 @@ export async function iniciarGemelo(ctx) {
     activa = nombre;
     fuentes[activa].activar();
     mostrarFuente(nombre);
-    registro(`Entrada activa: ${nombre}. Se envió DETENER.`);
+    ui.setAction(`Entrada activa: ${nombre}. Se envió DETENER.`, 'info');
   }
   for (const b of document.querySelectorAll('[data-tw-fuente]')) b.addEventListener('click', () => elegirFuente(b.dataset.twFuente));
 
   // ---------------------------------------------------------------- DEMO / REAL
   const condiciones = () => ({ api: ctx.apiOk(), wss: ctx.wsEstado() === 'en_linea', catalogo: commands.tiene('detener') && Boolean(auth.token()) });
+  function pintarModo() {
+    const e = gemelo.estado();
+    for (const b of document.querySelectorAll('[data-tw-modo]')) b.setAttribute('aria-pressed', String(b.dataset.twModo === e.modo && (e.modo === MODOS.DEMO || e.armado)));
+    app.dataset.modo = e.modo;
+  }
   function usarModo(modo) {
-    const e = sync.estado();
+    const e = gemelo.estado();
     if (modo === MODOS.REAL && e.modo === MODOS.REAL && e.armado) return;
     if (modo === MODOS.DEMO && e.modo === MODOS.DEMO) return;
     detenerTodo('cambio de modo');
     if (modo === MODOS.REAL) {
       if (!window.confirm('Modo REAL: las órdenes moverán la excavadora física. Confirma que la zona está despejada, hay parada local y supervisión.')) return;
-      if (sync.armarReal(condiciones())) return;
-      registro('REAL habilitado: el modelo seguirá solo los eventos WSS de la unidad.', 'aviso');
-    } else { sync.usarDemo(); registro('Modo DEMO: solo el simulador; sin tráfico físico.'); }
+      const falta = gemelo.armarReal(condiciones());
+      if (falta) { aviso(`No se habilitó REAL: ${falta}.`); return; }
+      ui.setAction('REAL habilitado: los controles mueven la excavadora; el modelo 3D sigue los eventos WSS.', 'info');
+    } else {
+      gemelo.usarDemo();
+      ui.setAction('Modo DEMO: los controles solo mueven el modelo 3D (sin tráfico físico).', 'info');
+    }
+    aviso('');
     for (const f of Object.values(fuentes)) f.cambioModo();
+    pintarModo();
   }
   for (const b of document.querySelectorAll('[data-tw-modo]')) b.addEventListener('click', () => usarModo(b.dataset.twModo));
 
-  function pintarEstado(e) {
-    for (const b of document.querySelectorAll('[data-tw-modo]')) b.setAttribute('aria-pressed', String(b.dataset.twModo === e.modo && (e.modo === MODOS.DEMO || e.armado)));
-    document.querySelector('.tw').dataset.modo = e.modo;
-    $('tw-modo').textContent = e.modo === MODOS.REAL ? (e.armado ? 'REAL · armado' : 'REAL · DESARMADO (rearma)') : 'DEMO · solo simulador';
-    $('tw-pose').textContent = { [POSE.SIMULADA]: 'Pose simulada', [POSE.ESTIMADA]: 'Pose ESTIMADA (sin sensores)', [POSE.DESCONOCIDA]: 'Pose DESCONOCIDA: alinea la excavadora y pulsa «Alinear pose»' }[e.pose];
-    $('tw-pose').dataset.pose = e.pose;
-    $('tw-latencia').textContent = e.latenciaMs === null ? '—' : `${e.latenciaMs} ms`;
-    $('tw-real-unidad').textContent = e.modo === MODOS.REAL ? `Unidad ${CONFIG.VEHICLE_ID}` : '';
+  // ---------------------------------------------------------------- DEMO de la BD reproducida en el simulador
+  async function reproducirDemo(idDemo) {
+    pararReproduccion();
+    let pasos;
+    try { pasos = await api.getMovimientosDemo(idDemo); } catch (e) { return ui.setAction(`No se pudieron leer los pasos de la DEMO: ${e.message}`, 'error'); }
+    const lista = (Array.isArray(pasos) ? pasos : []).slice().sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+    const r = { cancelada: false }; reproduccion = r;
+    ui.setAction(`DEMO en el simulador (${lista.length} pasos, sin mover la excavadora)`, 'info');
+    for (const p of lista) {
+      if (r.cancelada || !enDemo()) return;
+      const nombre = p.comando ? String(p.comando).toUpperCase() : NOMBRE_DE_CLAVE[commands.claveDe(p.id_comando)];
+      if (nombre) gemelo.local(nombre, 'DEMO de la BD', Number(p.duracion_ms) || 1000);
+      await new Promise(ok => setTimeout(ok, (Number(p.duracion_ms) || 0) + (Number(p.pausa_ms) || 0)));
+    }
+    if (!r.cancelada) { gemelo.local('DETENER', 'fin de la DEMO', 0); ui.setAction('DEMO terminada en el simulador.', 'info'); }
+    if (reproduccion === r) reproduccion = null;
   }
 
-  // ---------------------------------------------------------------- botones del visor
-  $('tw-stop').addEventListener('click', () => { detenerTodo('botón DETENER'); registro('DETENER', 'mal'); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.app').dataset.vista === 'gemelo') detenerTodo('tecla Esc'); });
-  $('tw-reset-vista').addEventListener('click', () => visor.restablecerVista());
-  $('tw-alinear').addEventListener('click', () => { detenerTodo('alinear pose'); sync.alinearPose(); registro('Pose visual reiniciada a la pose inicial (no mueve la excavadora física).'); });
-  $('tw-seguir').addEventListener('change', e => visor.seguir(e.target.checked));
-  const pc = $('tw-completa');
-  pc.hidden = !visor.pantallaCompletaDisponible();
-  pc.addEventListener('click', () => visor.pantallaCompleta());
-  for (const b of document.querySelectorAll('[data-tw-vista]')) b.addEventListener('click', () => { $('tw-seguir').checked = false; visor.seguir(false); visor.vista(b.dataset.twVista); });
-
   // ---------------------------------------------------------------- arranque
-  pintarEstado(sync.estado());
-  fuentes.joystick.activar();
   mostrarFuente('joystick');
-  $('tw-carga').hidden = true;
-  visor.iniciar();
-  registro(`Modelo cargado: ${MEDIDAS.totalLargo * 100} × ${MEDIDAS.totalAncho * 100} × ${MEDIDAS.totalAlto * 100} cm. Modo DEMO.`);
+  pintarModo();
 
   // ---------------------------------------------------------------- API para app.js
   return {
-    activar() { visor.iniciar(); },
-    desactivar() {
-      detenerTodo('salida de la vista Gemelo');
-      fuentes[activa].desactivar();
-      activa = 'joystick'; fuentes.joystick.activar(); mostrarFuente('joystick');
-      sync.usarDemo(); visor.pausar();
+    // Joysticks y botones de la vista Control. Devuelven true si los atendió (DEMO);
+    // false = REAL: app.js usa su flujo de siempre (REST con prioridad de DETENER).
+    joystick(clave) { if (activa !== 'joystick') return true; if (esReal()) return false; salida.simular(clave, 'joystick'); return true; },
+    joystickSoltar() { if (activa !== 'joystick') return true; if (esReal()) return false; gemelo.local('DETENER', 'joystick liberado', 0); ui.setAction('DEMO (joystick): DETENER', 'info'); return true; },
+    detener() { detenerTodo('botón DETENER'); return true; },
+    interruptor(grupo) { if (esReal()) return false; salida.simular(grupo, 'botón'); return true; },
+    demo(idDemo) { if (esReal()) return false; reproducirDemo(idDemo); return true; },
+    real: esReal,
+    alEntrarVista(vista) {
+      if (vista === 'control') { gemelo.mover($('slot-control')); gemelo.reanudar(); if (gemelo.estado().modo === MODOS.ESPEJO) { gemelo.usarDemo(); pintarModo(); } }
+      else if (vista === 'monitoreo') {
+        detenerTodo('cambio a Monitoreo'); fuentes[activa].desactivar(); activa = 'joystick'; mostrarFuente('joystick');
+        gemelo.mover($('slot-monitor')); gemelo.espejo(); gemelo.reanudar(); pintarModo();
+      } else gemelo.pausar();
     },
     onEvent(m) {
-      const r = sync.evento(m);
-      if (m?.tipo === 'movimiento_manual' && Number(m.id_vehiculo) === Number(CONFIG.VEHICLE_ID)) {
-        const nombre = NOMBRE_DE_CLAVE[commands.claveDe(m.id_comando)];
-        if (nombre === 'LUZ_ENCENDER' || nombre === 'LUZ_APAGAR') { luz = nombre === 'LUZ_ENCENDER'; if (esReal()) modelo.luz(luz); }
-        if (nombre) pasos.marcar(3, `${ETIQUETA[nombre] ?? nombre}${r.aplicado ? '' : ` (${r.motivo})`}`, r.aplicado || !esReal() ? 'ok' : 'aviso');
+      gemelo.evento(m);
+      if (m?.tipo === 'movimiento_manual' && Number(m.id_vehiculo) === Number(CONFIG.VEHICLE_ID) && !enDemo()) {
+        const n = NOMBRE_DE_CLAVE[commands.claveDe(m.id_comando)];
+        if (n === 'LUZ_ENCENDER' || n === 'LUZ_APAGAR') gemelo.luz(n === 'LUZ_ENCENDER');
       }
     },
     onWsState(s) {
-      if (s !== 'en_linea' && sync.estado().modo === MODOS.REAL && sync.estado().armado) {
-        fuentes[activa].fallar?.('WSS no disponible');
-        sync.falla('se perdió el WebSocket');
-      }
+      if (s === 'en_linea') return;
+      if (esReal()) { fuentes[activa].fallar?.('WSS no disponible'); gemelo.falla('se perdió el WebSocket'); pintarModo(); aviso('REAL desarmado: se perdió el WebSocket. Revisa la excavadora y vuelve a habilitar REAL.'); }
+      else if (gemelo.estado().modo === MODOS.ESPEJO) gemelo.falla('WSS desconectado');
     },
-    onApi(ok) {
-      if (!ok && sync.estado().modo === MODOS.REAL && sync.estado().armado) { fuentes[activa].fallar?.('API no disponible'); sync.falla('la API no responde'); }
-    },
-    onSesion(hay) { if (!hay) { detenerTodo('sesión cerrada'); sync.usarDemo(); } },
+    onApi(ok) { if (!ok && esReal()) { fuentes[activa].fallar?.('API no disponible'); gemelo.falla('la API no responde'); pintarModo(); } },
+    onSesion(hay) { if (!hay) { detenerTodo('sesión cerrada'); if (gemelo.estado().modo === MODOS.REAL) gemelo.usarDemo(); pintarModo(); } },
   };
 }

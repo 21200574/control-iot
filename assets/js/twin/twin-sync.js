@@ -12,7 +12,8 @@
 // Seguridad: pérdida de WSS en REAL = parada visual + DESARMADO (exige rearme manual). Al reconectar
 // nunca se reproducen órdenes antiguas.
 
-export const MODOS = Object.freeze({ DEMO: 'DEMO', REAL: 'REAL' });
+// ESPEJO: solo observa (Monitoreo): sigue los eventos WSS sin enviar nada.
+export const MODOS = Object.freeze({ DEMO: 'DEMO', REAL: 'REAL', ESPEJO: 'ESPEJO' });
 export const POSE = Object.freeze({ SIMULADA: 'simulada', ESTIMADA: 'estimada', DESCONOCIDA: 'desconocida' });
 const TIPOS_MOVIMIENTO = new Set(['movimiento_manual', 'demo_movimiento']);
 
@@ -57,8 +58,8 @@ export function crearSync({ movimiento, sync, idVehiculo, nombrePorId, ahora = (
     if (vistos.length > sync.recordarEventos) vistos.shift();
     if (m.fecha_hora) ultimaFecha = String(m.fecha_hora);
 
-    if (modo !== MODOS.REAL) return { aplicado: false, motivo: 'modo DEMO: el modelo no sigue a la unidad física' };
-    if (!armado) return { aplicado: false, motivo: 'REAL desarmado' };
+    if (modo === MODOS.DEMO) return { aplicado: false, motivo: 'modo DEMO: el modelo no sigue a la unidad física' };
+    if (modo === MODOS.REAL && !armado) return { aplicado: false, motivo: 'REAL desarmado' };
     pendienteRender = ahora();
     const dur = m.tipo === 'demo_movimiento' ? Number(m.duracion_ms) || 0 : 0;   // manual: hasta DETENER o tope
     const r = aplicar(nombre, m.tipo === 'demo_movimiento' ? 'DEMO de la BD (WSS)' : 'WSS', dur);
@@ -95,9 +96,19 @@ export function crearSync({ movimiento, sync, idVehiculo, nombrePorId, ahora = (
     return '';
   }
 
+  // Solo observar a la unidad (Monitoreo): sigue eventos WSS; no hay entradas ni envío.
+  function espejo() {
+    movimiento.detenerTodo('modo espejo');
+    modo = MODOS.ESPEJO; armado = false;
+    if (pose !== POSE.DESCONOCIDA) pose = POSE.ESTIMADA;
+    ultimaFecha = '';
+    avisar();
+  }
+
   // Pérdida de WSS / red / API en REAL: parada visual, desarme y pose desconocida.
   function falla(motivo) {
     movimiento.detenerTodo(motivo);
+    if (modo === MODOS.ESPEJO) { pose = POSE.DESCONOCIDA; avisar(); return; }
     if (modo === MODOS.REAL) {
       armado = false;
       pose = POSE.DESCONOCIDA;
@@ -109,9 +120,9 @@ export function crearSync({ movimiento, sync, idVehiculo, nombrePorId, ahora = (
   // El usuario coloca la excavadora en la pose inicial y lo confirma (reset VISUAL, no físico).
   function alinearPose() {
     movimiento.reiniciarPose();
-    pose = modo === MODOS.REAL ? POSE.ESTIMADA : POSE.SIMULADA;
+    pose = modo === MODOS.DEMO ? POSE.SIMULADA : POSE.ESTIMADA;
     avisar();
   }
 
-  return { local, evento, renderizado, usarDemo, armarReal, falla, alinearPose, estado };
+  return { local, evento, renderizado, usarDemo, armarReal, espejo, falla, alinearPose, estado };
 }

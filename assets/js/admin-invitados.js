@@ -1,6 +1,6 @@
-import { http } from './api.js?v=17';
-import { nombreComando } from './format.js?v=17';
-import { el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, fmt, accion, cuentaRegresiva } from './admin-ui.js?v=17';
+import { http } from './api.js?v=18';
+import { nombreComando } from './format.js?v=18';
+import { el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, fmt, accion, cuentaRegresiva } from './admin-ui.js?v=18';
 
 const NO_PERMITIDOS = new Set(['DEMO', 'DETENER']);
 const bonito = s => nombreComando(s);
