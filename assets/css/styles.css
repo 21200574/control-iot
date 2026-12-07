@@ -453,3 +453,7 @@ dialog.adm-dlg{width:min(92vw,380px)}
 @media (max-width:479px){.tw-herr{right:.45rem;bottom:3.6rem}.tw-b{padding:.36rem .45rem;font-size:.7rem}}
 @media (prefers-reduced-motion:reduce){.tw-orbe,.tw-spin{animation:none}}
 .tw > .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+
+/* Pestañas de entrada ocultas: DEMO/REAL queda a la derecha */
+.tw-tabs[hidden]{display:none!important}
+.barra .tw-tabs[hidden] + .tw-seg{margin-left:auto}
