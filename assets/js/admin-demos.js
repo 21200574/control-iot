@@ -1,6 +1,6 @@
-import { http } from './api.js?v=16';
-import { nombreComando } from './format.js?v=16';
-import { el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, accion } from './admin-ui.js?v=16';
+import { http } from './api.js?v=17';
+import { nombreComando } from './format.js?v=17';
+import { el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, accion } from './admin-ui.js?v=17';
 
 // Mismos límites que el servidor (demos_router.py); el servidor vuelve a validar todo.
 const MAX_PASOS = 50, MIN_DUR = 200, MAX_DUR = 10000, MAX_PAUSA = 10000, MAX_TOTAL = 300000;

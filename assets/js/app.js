@@ -1,16 +1,29 @@
-import { CONFIG } from './config.js?v=16';
-import * as api from './api.js?v=16';
-import * as auth from './auth.js?v=16';
-import * as ui from './ui.js?v=16';
-import { createCommands } from './commands.js?v=16';
-import { createDemo } from './demo.js?v=16';
-import { createJoystick } from './joystick.js?v=16';
-import { createSocket } from './websocket.js?v=16';
-import { startHealth } from './health.js?v=16';
-import { createNav } from './nav.js?v=16';
-import { createMonitor } from './monitor.js?v=16';
-import { createAdmin } from './admin.js?v=16';
-import { nombreComando } from './format.js?v=16';
+import { CONFIG } from './config.js?v=17';
+import * as api from './api.js?v=17';
+import * as auth from './auth.js?v=17';
+import * as ui from './ui.js?v=17';
+import { createCommands } from './commands.js?v=17';
+import { createDemo } from './demo.js?v=17';
+import { createJoystick } from './joystick.js?v=17';
+import { createSocket } from './websocket.js?v=17';
+import { startHealth } from './health.js?v=17';
+import { createNav } from './nav.js?v=17';
+import { createMonitor } from './monitor.js?v=17';
+import { createAdmin } from './admin.js?v=17';
+import { nombreComando } from './format.js?v=17';
+
+// Gemelo digital (práctica 5.4): se carga solo al abrir la vista #gemelo (Three.js pesa).
+let gemelo = null, cargandoGemelo = null;
+let wsEstado = 'desconectado', apiOk = false;
+async function abrirGemelo() {
+  if (gemelo) return gemelo.activar();
+  if (cargandoGemelo) return cargandoGemelo;
+  cargandoGemelo = import('./twin/twin-app.js?v=17')
+    .then(m => m.iniciarGemelo({ commands, CONFIG, auth, createJoystick, wsEstado: () => wsEstado, apiOk: () => apiOk }))
+    .then(g => { gemelo = g; if (vistaActual !== 'gemelo') g.desactivar(); })
+    .catch(e => { console.error(e); cargandoGemelo = null; ui.setAction(`No se pudo abrir el gemelo digital: ${e.message}`, 'error'); });
+  return cargandoGemelo;
+}
 
 const $ = id => document.getElementById(id);
 const FASES = { solicitado: 'Solicitado', aceptado: 'Aceptado por la API', evento: 'Evento recibido por WebSocket', error: 'Error' };
@@ -62,6 +75,7 @@ function onAccepted(clave) {
 
 function onEvent(m) {
   commands.onEvent(m);
+  gemelo?.onEvent(m);
   monitor.onEvent(m);
   const textos = { demo_inicio: 'DEMO iniciada', demo_fin: 'DEMO finalizada', demo_cancelada: 'DEMO cancelada', demo_error: 'Error en la DEMO' };
   if (textos[m.tipo]) ui.setAction(textos[m.tipo], 'evento');
@@ -83,7 +97,7 @@ const commands = createCommands({ onStatus, onAccepted, onDemoState: ui.setDemoB
 const demo = createDemo({ commands, onMsg: (t, clase) => ui.setAction(t, clase) });
 const monitor = createMonitor();
 const socket = createSocket({
-  onState: s => { ui.setIndicator('ws', s); monitor.onWsState(s); },
+  onState: s => { wsEstado = s; ui.setIndicator('ws', s); monitor.onWsState(s); gemelo?.onWsState(s); },
   onEvent,
   onFalla: () => revisarAcceso(),
 });
@@ -105,6 +119,7 @@ const nav = createNav({
     if (v === 'monitoreo') monitor.activar(); else monitor.desactivar();
     if (v === 'administracion') admin.activar(); else admin.desactivar();
     if (v === 'control') recargarDemos();       // por si se editaron demos en ADMINISTRACIÓN
+    if (v === 'gemelo') abrirGemelo(); else gemelo?.desactivar();
   },
 });
 
@@ -179,8 +194,8 @@ auth.onChange(async (sesion, motivo) => {
   if (sesion) {
     if (dialogo.open) dialogo.close();
     const invitado = sesion.usuario.rol === 'INVITADO';
-    nav.permitir(invitado ? ['control'] : ['control', 'monitoreo', 'administracion']);   // el invitado solo tiene CONTROL
-    if (invitado) location.hash = '#control';
+    nav.permitir(invitado ? ['control', 'gemelo'] : ['control', 'gemelo', 'monitoreo', 'administracion']);   // el invitado: CONTROL y el gemelo
+    if (invitado && location.hash !== '#gemelo') location.hash = '#control';
     ui.setAction('Sesión iniciada. Cargando tus vehículos…', 'info');
     admin.onSesion(sesion.usuario);
     await cargarUnidades();
@@ -189,7 +204,8 @@ auth.onChange(async (sesion, motivo) => {
   }
   // Sin sesión: se corta todo y se pide iniciar de nuevo
   detenerVigilante();
-  nav.permitir(['control', 'monitoreo', 'administracion']);
+  gemelo?.onSesion(false);
+  nav.permitir(['control', 'gemelo', 'monitoreo', 'administracion']);
   socket.stop();
   unidades = [];
   limpiarControl();
@@ -357,7 +373,10 @@ function init() {
   ui.setIndicator('db', 'sin_verificar');
   ui.setUsuario(null);
   ui.setAction('Inicia sesión para controlar el vehículo.', 'info');
-  startHealth({ onApi: s => ui.setIndicator('api', s), onDb: s => ui.setIndicator('db', s) });
+  startHealth({
+    onApi: s => { ui.setIndicator('api', s); if (s !== 'comprobando') { apiOk = s === 'disponible'; gemelo?.onApi(apiOk); } },
+    onDb: s => ui.setIndicator('db', s),
+  });
   abrirDialogo();
 }
 init();

@@ -1,5 +1,5 @@
-import * as api from './api.js?v=16';
-import { CONFIG, NOMBRES } from './config.js?v=16';
+import * as api from './api.js?v=17';
+import { CONFIG, NOMBRES } from './config.js?v=17';
 
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim().toLowerCase();
 
@@ -101,5 +101,17 @@ export function createCommands({ onStatus, onAccepted = () => {}, onDemoState = 
     }
   }
 
-  return { loadCatalog, send, stop, cancelar, onEvent, setDemo: (v, id) => { demoActiva = v; onDemoState(v, id); } };
+  // Para el gemelo digital y sus 4 entradas (práctica 5.4): consultas del catálogo real y envío
+  // directo que devuelve la promesa de la API (los controladores de gestos/giroscopio/voz la esperan).
+  const idDe = clave => idPorClave[clave] ?? null;
+  const claveDe = id => clavePorId[id] ?? null;
+  const tiene = clave => clave in idPorClave;
+  async function enviarDirecto(clave) {
+    if (!tiene(clave)) throw new Error(Object.keys(idPorClave).length ? `«${clave}» no existe en el catálogo` : 'El catálogo aún no se cargó');
+    if (clave === 'detener') gen++;                   // invalida respuestas tardías de la cola normal
+    ultimo = clave;
+    return enviar(clave);
+  }
+
+  return { loadCatalog, send, stop, cancelar, onEvent, idDe, claveDe, tiene, enviarDirecto, setDemo: (v, id) => { demoActiva = v; onDemoState(v, id); } };
 }

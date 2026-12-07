@@ -1,4 +1,4 @@
-import { fecha, hora, nombreComando } from './format.js?v=16';
+import { fecha, hora, nombreComando } from './format.js?v=17';
 
 const $ = id => document.getElementById(id);
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim().toLowerCase();

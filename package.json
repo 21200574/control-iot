@@ -1,0 +1,9 @@
+{
+  "name": "control-iot",
+  "private": true,
+  "type": "module",
+  "description": "Control IoT de la excavadora: control, gemelo digital 3D, monitoreo y administración",
+  "scripts": {
+    "test": "node --test assets/tests/*.mjs"
+  }
+}

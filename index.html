@@ -10,7 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="./assets/css/styles.css?v=16">
+<link rel="stylesheet" href="./assets/css/styles.css?v=17">
+<script type="importmap">{ "imports": { "three": "./assets/vendor/three/three.module.min.js" } }</script>
 <script>document.documentElement.setAttribute('data-bs-theme', matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
 </head>
 <body>
@@ -27,6 +28,7 @@
     </div>
     <nav class="nav-vistas" aria-label="Vistas">
       <a href="#control">Control</a>
+      <a href="#gemelo" aria-label="Gemelo digital"><span class="nl-s">3D</span><span class="nl-l">Gemelo 3D</span></a>
       <a href="#monitoreo">Monitoreo</a>
       <a href="#administracion" aria-label="Administración"><span class="nl-s">Admin</span><span class="nl-l">Administración</span></a>
     </nav>
@@ -111,6 +113,98 @@
       <li id="st-3" title="Evento recibido por WebSocket" aria-label="Evento recibido por WebSocket">Evento</li>
     </ol>
     <p id="action" class="action" aria-live="polite">Cargando catálogo…</p>
+  </section>
+
+  <section class="tw v-gemelo a-twin" aria-labelledby="tw-titulo" data-modo="DEMO">
+    <h2 id="tw-titulo" class="visually-hidden">Gemelo digital de la excavadora</h2>
+    <div class="tw-visor-caja">
+      <div id="tw-visor" class="tw-visor"></div>
+      <div id="tw-carga" class="tw-carga" role="status"><span class="tw-spin" aria-hidden="true"></span><span id="tw-carga-txt">Cargando el modelo 3D…</span></div>
+      <div class="tw-hud" aria-live="polite">
+        <span id="tw-modo" class="tw-badge tw-badge-modo">DEMO · solo simulador</span>
+        <span id="tw-pose" class="tw-badge" data-pose="simulada">Pose simulada</span>
+        <span id="tw-real-unidad" class="tw-badge"></span>
+      </div>
+      <div class="tw-herr" role="toolbar" aria-label="Cámara del visor">
+        <button class="tw-b" type="button" id="tw-reset-vista" title="Restablecer vista">⟲ Vista</button>
+        <button class="tw-b" type="button" data-tw-vista="frente">Frente</button>
+        <button class="tw-b" type="button" data-tw-vista="atras">Atrás</button>
+        <button class="tw-b" type="button" data-tw-vista="izquierda">Izq.</button>
+        <button class="tw-b" type="button" data-tw-vista="derecha">Der.</button>
+        <button class="tw-b" type="button" data-tw-vista="arriba">Arriba</button>
+        <button class="tw-b" type="button" data-tw-vista="45">45°</button>
+        <label class="tw-b tw-chk"><input type="checkbox" id="tw-seguir" checked> Seguir</label>
+        <button class="tw-b" type="button" id="tw-completa" title="Pantalla completa">⛶</button>
+      </div>
+      <button id="tw-stop" class="tw-stop" type="button" aria-label="DETENER (también tecla Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>DETENER</button>
+    </div>
+
+    <div class="tw-panel">
+      <div class="tw-fila">
+        <div class="tw-seg" role="group" aria-label="Modo del gemelo">
+          <button type="button" data-tw-modo="DEMO" aria-pressed="true">DEMO</button>
+          <button type="button" data-tw-modo="REAL" aria-pressed="false">REAL</button>
+        </div>
+        <button id="tw-alinear" class="tw-b" type="button" title="Reinicia solo la pose del modelo (no mueve la excavadora)">Alinear pose</button>
+      </div>
+      <div class="tw-tabs" role="tablist" aria-label="Entrada activa (una a la vez)">
+        <button type="button" role="tab" data-tw-fuente="joystick" aria-selected="true">🕹 Joystick</button>
+        <button type="button" role="tab" data-tw-fuente="gestos" aria-selected="false">✋ Gestos</button>
+        <button type="button" role="tab" data-tw-fuente="giroscopio" aria-selected="false">📱 Giroscopio</button>
+        <button type="button" role="tab" data-tw-fuente="voz" aria-selected="false">🎙 Voz IA</button>
+      </div>
+
+      <div class="tw-entrada" data-tw-panel="joystick">
+        <div class="tw-sticks">
+          <figure><div id="tw-stick-a" class="joystick tw-joy" tabindex="0" role="application" aria-label="Joystick 1: arriba avanzar, abajo retroceder, izquierda y derecha girar brazo" data-dir=""><div class="knob"></div></div><figcaption>Avanzar ▲▼ · Girar brazo ◀▶</figcaption></figure>
+          <figure><div id="tw-stick-b" class="joystick tw-joy" tabindex="0" role="application" aria-label="Joystick 2: arriba subir brazo, abajo bajar brazo, izquierda y derecha girar el vehículo" data-dir=""><div class="knob"></div></div><figcaption>Brazo ▲▼ · Girar ◀▶</figcaption></figure>
+        </div>
+        <p class="tw-nota">Al soltar el joystick se envía DETENER.</p>
+      </div>
+
+      <div class="tw-entrada" data-tw-panel="gestos" hidden>
+        <div class="tw-video-caja"><video id="tw-video" class="tw-video" playsinline muted></video></div>
+        <div class="tw-fila"><button id="tw-g-iniciar" class="tw-b" type="button">Iniciar cámara</button><button id="tw-g-cerrar" class="tw-b" type="button" disabled>Cerrar</button><span id="tw-g-estado" class="tw-est">DESARMADO</span><button id="tw-g-rearme" class="tw-b" type="button" hidden>Rearmar</button></div>
+        <p class="tw-nota">Izquierda: <b id="tw-g-izq">—</b> · Derecha: <b id="tw-g-der">—</b></p>
+        <p id="tw-g-msg" class="tw-nota">Pulsa «Iniciar cámara». El video no se graba ni se envía.</p>
+      </div>
+
+      <div class="tw-entrada" data-tw-panel="giroscopio" hidden>
+        <div class="tw-fila"><button id="tw-s-activar" class="tw-b" type="button">Activar sensores</button><button id="tw-s-calibrar" class="tw-b" type="button" disabled>Calibrar</button><span id="tw-s-estado" class="tw-est">DESARMADO</span><button id="tw-s-rearme" class="tw-b" type="button" hidden>Rearmar</button></div>
+        <button id="tw-s-mantener" class="tw-mantener" type="button" data-presionado="false">Mantén presionado para mover</button>
+        <p class="tw-nota"><b id="tw-s-lectura">Sin datos</b></p>
+        <p id="tw-s-msg" class="tw-nota">Úsalo desde el teléfono. Inclina: avanzar/retroceder/girar brazo · Rota: girar el vehículo · Sacude: subir/bajar brazo (1 s).</p>
+      </div>
+
+      <div class="tw-entrada" data-tw-panel="voz" hidden>
+        <div class="tw-fila">
+          <button id="tw-v-orbe" class="tw-orbe" type="button" aria-pressed="false" data-escucha="apagado"><span aria-hidden="true">🎙</span><span id="tw-v-orbe-txt">Activar</span></button>
+          <p id="tw-v-burbuja" class="tw-burbuja" role="status">Di «Titán» y tu orden.</p>
+        </div>
+        <div class="tw-fila">
+          <select id="tw-v-proveedor" class="form-select form-select-sm tw-sel" aria-label="Proveedor de IA"></select>
+          <span id="tw-v-estado" class="tw-est">DESARMADO</span><button id="tw-v-rearme" class="tw-b" type="button" hidden>Rearmar</button>
+          <span class="tw-nota">IA: <b id="tw-v-latencia">—</b></span>
+        </div>
+        <label class="tw-chk"><input type="checkbox" id="tw-v-confirmar" checked> Confirmar por voz («¿Avanzar? Di sí o no»)</label>
+        <label class="tw-chk"><input type="checkbox" id="tw-v-hablar" checked> Responder en voz alta</label>
+        <form id="tw-v-form" class="tw-fila"><input id="tw-v-texto" class="form-control form-control-sm" placeholder="Prueba sin micrófono: «avanza un poco»" aria-label="Orden escrita"><button class="tw-b" type="submit">Enviar</button></form>
+      </div>
+
+      <dl class="tw-datos">
+        <dt>Entrada</dt><dd id="tw-modalidad">joystick</dd>
+        <dt>Último comando</dt><dd id="tw-ultimo">—</dd>
+        <dt>Latencia WSS→render</dt><dd id="tw-latencia">—</dd>
+        <dt>Rendimiento</dt><dd id="tw-fps">—</dd>
+      </dl>
+      <ol class="tw-pasos" aria-label="Seguimiento del último comando">
+        <li id="tw-paso-1" data-estado="">Solicitado <b>—</b></li>
+        <li id="tw-paso-2" data-estado="">Aceptado (HTTP) <b>—</b></li>
+        <li id="tw-paso-3" data-estado="">Reportado (WSS) <b>—</b></li>
+      </ol>
+      <p id="tw-aviso" class="tw-aviso" role="alert"></p>
+      <details class="tw-reg"><summary>Registro</summary><ol id="tw-log" class="tw-log"></ol></details>
+    </div>
   </section>
 
   <section class="ultimo v-monitor a-ultimo" aria-labelledby="h-ultimo">
@@ -199,6 +293,6 @@
   </div>
 </dialog>
 
-<script type="module" src="./assets/js/app.js?v=16"></script>
+<script type="module" src="./assets/js/app.js?v=17"></script>
 </body>
 </html>

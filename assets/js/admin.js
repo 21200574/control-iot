@@ -1,8 +1,8 @@
-import { el, boton } from './admin-ui.js?v=16';
-import { ROLES } from './auth.js?v=16';
-import * as V from './admin-vistas.js?v=16';
-import { vistaDemos } from './admin-demos.js?v=16';
-import { vistaInvitados } from './admin-invitados.js?v=16';
+import { el, boton } from './admin-ui.js?v=17';
+import { ROLES } from './auth.js?v=17';
+import * as V from './admin-vistas.js?v=17';
+import { vistaDemos } from './admin-demos.js?v=17';
+import { vistaInvitados } from './admin-invitados.js?v=17';
 
 // Cada rol ve solo sus secciones; el servidor vuelve a validar cada operación.
 const TABS = {

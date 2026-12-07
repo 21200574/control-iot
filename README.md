@@ -59,3 +59,12 @@ Un evento WebSocket confirma la publicación por el backend, no el movimiento f�
 
 ## Entrada libre de invitado (v14)
 En «Acceso» el botón **Invitado** ya no pide correo ni contraseña: solo «Entrar como invitado». El servidor crea una sesión temporal (10 minutos por defecto) en la excavadora por defecto, la página se conecta al WebSocket y el invitado ve únicamente la pantalla de **Control** (sin Monitoreo ni Administración). Solo una persona a la vez; si la excavadora está ocupada se muestra el aviso. Al cerrar sesión se libera la unidad. Requiere el backend etapa 7 (`POST /invitado/entrar`).
+
+## Gemelo digital (práctica 5.4) — rama `practica-5-4-gemelo-digital`
+Cuarta vista **Gemelo 3D** (`#gemelo`): modelo 3D articulado de la excavadora (modelo 970 1:64; 17 × 8 × 4.5 cm) como elemento central, sincronizado por WSS y con las **4 entradas** en la misma app: joystick (4.1), gestos por visión (5.1), giroscopio (5.2) y voz con IA (5.3). Una sola entrada activa; cambiar de entrada o de modo envía DETENER.
+
+- **DEMO** (predeterminado): solo el simulador, sin tráfico físico. **REAL**: confirmación explícita; el modelo se mueve únicamente con eventos WSS válidos; pérdida de conexión = desarme, parada visual y pose desconocida.
+- Visor: cámara 360°, zoom, sombras, pantalla completa, 6 vistas fijas para comparar con fotos, seguir al vehículo, DETENER siempre visible (Esc), latencia WSS→render, FPS, solicitado/aceptado/reportado.
+- Detalle completo (arquitectura, jerarquía, pivotes, límites, tabla de medidas, pruebas): `assets/docs/GEMELO.md`.
+- Three.js r160 (MIT) va en `assets/vendor/three/` y se carga solo al abrir la vista.
+- Pruebas: `node --test assets/tests/*.mjs` (114). Versión de caché: `?v=17`.
