@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=14';
-import { parseMarca, fecha, hora } from './format.js?v=14';
+import { CONFIG } from './config.js?v=15';
+import { parseMarca, fecha, hora } from './format.js?v=15';
 
 // Todo el texto (propio o remoto) entra con textContent / createTextNode: nunca innerHTML.
 let contador = 0;

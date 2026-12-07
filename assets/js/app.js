@@ -1,21 +1,22 @@
-import { CONFIG } from './config.js?v=14';
-import * as api from './api.js?v=14';
-import * as auth from './auth.js?v=14';
-import * as ui from './ui.js?v=14';
-import { createCommands } from './commands.js?v=14';
-import { createDemo } from './demo.js?v=14';
-import { createJoystick } from './joystick.js?v=14';
-import { createSocket } from './websocket.js?v=14';
-import { startHealth } from './health.js?v=14';
-import { createNav } from './nav.js?v=14';
-import { createMonitor } from './monitor.js?v=14';
-import { createAdmin } from './admin.js?v=14';
+import { CONFIG } from './config.js?v=15';
+import * as api from './api.js?v=15';
+import * as auth from './auth.js?v=15';
+import * as ui from './ui.js?v=15';
+import { createCommands } from './commands.js?v=15';
+import { createDemo } from './demo.js?v=15';
+import { createJoystick } from './joystick.js?v=15';
+import { createSocket } from './websocket.js?v=15';
+import { startHealth } from './health.js?v=15';
+import { createNav } from './nav.js?v=15';
+import { createMonitor } from './monitor.js?v=15';
+import { createAdmin } from './admin.js?v=15';
+import { nombreComando } from './format.js?v=15';
 
 const $ = id => document.getElementById(id);
 const FASES = { solicitado: 'Solicitado', aceptado: 'Aceptado por la API', evento: 'Evento recibido por WebSocket', error: 'Error' };
 const ETIQUETAS = {
-  adelante: 'Avanzar', atras: 'Retroceder', izquierda: 'Girar izquierda', derecha: 'Girar derecha',
-  brazo_arriba: 'Subir brazo', brazo_abajo: 'Bajar brazo', pala_abrir: 'Abrir pala', pala_cerrar: 'Cerrar pala',
+  adelante: 'Adelante', atras: 'Retroceder', izquierda: 'Girar brazo izquierda', derecha: 'Girar brazo derecha',
+  brazo_arriba: 'Subir brazo', brazo_abajo: 'Bajar brazo', pala_abrir: 'Girar derecha', pala_cerrar: 'Girar izquierda',
   silencio_on: 'Activar silencio', silencio_off: 'Desactivar silencio', luz_on: 'Encender luz', luz_off: 'Apagar luz', detener: 'DETENER',
 };
 
@@ -64,7 +65,7 @@ function onEvent(m) {
   monitor.onEvent(m);
   const textos = { demo_inicio: 'DEMO iniciada', demo_fin: 'DEMO finalizada', demo_cancelada: 'DEMO cancelada', demo_error: 'Error en la DEMO' };
   if (textos[m.tipo]) ui.setAction(textos[m.tipo], 'evento');
-  if (m.tipo === 'demo_movimiento') ui.setAction(`DEMO paso ${Number(m.orden)}: ${String(m.comando)}`, 'evento');
+  if (m.tipo === 'demo_movimiento') ui.setAction(`DEMO paso ${Number(m.orden)}: ${nombreComando(m.comando)}`, 'evento');
 
   // Sesiones de invitado (práctica 4.3)
   if (m.tipo === 'sesion_invitado_inicio' && auth.rol() !== 'INVITADO') {

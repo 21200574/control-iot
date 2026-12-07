@@ -1,8 +1,9 @@
-import { http } from './api.js?v=14';
+import { http } from './api.js?v=15';
+import { nombreComando } from './format.js?v=15';
 import {
   el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, kpi, fmt,
   accion, pedir, graficaBarras, ranking, cuentaRegresiva,
-} from './admin-ui.js?v=14';
+} from './admin-ui.js?v=15';
 
 const si = (v, ok = 'Sí', no = 'No') => insignia(v ? ok : no, v ? 'ok' : '');
 const ROL_TIPO = { ADMIN: 'acc', USUARIO: 'orq', INVITADO: 'warn' };
@@ -37,7 +38,7 @@ export async function resumen(out, ctx) {
           ),
           el('p', { class: 'adm-nota' }, 'Solo movimientos individuales; los pasos de una DEMO no entran al historial.')),
         el('div', { class: 'grafica' }, el('h3', {}, 'Comandos más usados (7 días)'),
-          ranking(d.comandos_mas_usados_7d.map(c => ({ nombre: String(c.nombre).replace(/_/g, ' '), valor: c.total })))),
+          ranking(d.comandos_mas_usados_7d.map(c => ({ nombre: nombreComando(c.nombre), valor: c.total })))),
         el('div', { class: 'grafica' }, el('h3', {}, 'Origen de los comandos (7 días)'),
           ranking(d.comandos_por_origen_7d.map(o => ({ nombre: String(o.origen), valor: o.total })))),
         el('div', { class: 'grafica' }, el('h3', {}, 'Auditoría (últimas 24 h)'),
@@ -126,7 +127,7 @@ export async function unidades(out, ctx) {
       if (mio !== pedido) return;
       previa.replaceChildren(
         el('p', { class: 'adm-nota' }, `Se copiarán ${cmds.length} comandos y ${demos.length} demo(s) de «${u?.nombre ?? id}»:`),
-        el('div', { class: 'd-flex flex-wrap gap-1' }, cmds.map(c => insignia(`${c.codigo} · ${String(c.nombre).replace(/_/g, ' ')}`, c.activo ? 'acc' : ''))),
+        el('div', { class: 'd-flex flex-wrap gap-1' }, cmds.map(c => insignia(`${c.codigo} · ${nombreComando(c.nombre)}`, c.activo ? 'acc' : ''))),
         demos.length ? el('div', { class: 'd-flex flex-wrap gap-1 mt-1' }, demos.map(d => insignia(`DEMO · ${d.nombre}`, 'orq'))) : null);
     } catch (e) {
       if (mio === pedido) previa.replaceChildren(el('p', { class: 'adm-nota' }, `No se pudo leer el catálogo: ${e.message}`));
@@ -306,7 +307,7 @@ export async function misVehiculos(out, ctx) {
     { t: 'Unidad', f: u => u.nombre },
     { t: 'Modelo', f: u => u.modelo ?? '—' },
     { t: 'Serie', f: u => u.numero_serie ?? '—' },
-    { t: 'Último comando', f: u => (u.ultimo_comando ? String(u.ultimo_comando).replace(/_/g, ' ') : '—') },
+    { t: 'Último comando', f: u => (u.ultimo_comando ? nombreComando(u.ultimo_comando) : '—') },
     { t: 'Última actividad', clase: 'nw', f: u => (u.fecha_actualizacion ? fmt(u.fecha_actualizacion) : '—') },
     { t: 'Estado', f: u => si(u.activo, 'Activa', 'Inactiva') },
     { t: '', clase: 'acc', f: u => boton('Controlar', () => ctx.controlar(u.id_vehiculo), { clase: 'mini prim', deshabilitado: !u.activo }) },
@@ -333,7 +334,7 @@ export async function miSesion(out, ctx) {
         botonConfirmar('Terminar mi sesión', () => accion(ctx, null,
           () => http.post(`/invitado/sesiones/${s.id_sesion_invitado}/terminar`), 'Sesión terminada', { unidades: true }), { clase: 'peligro', pregunta: '¿Terminar ahora?' }))),
     bloque('Comandos permitidos',
-      el('div', { class: 'd-flex flex-wrap gap-2' }, comandos.filter(c => c.activo && c.nombre !== 'DEMO').map(c => insignia(String(c.nombre).replace(/_/g, ' '), c.nombre === 'DETENER' ? 'bad' : 'acc'))),
+      el('div', { class: 'd-flex flex-wrap gap-2' }, comandos.filter(c => c.activo && c.nombre !== 'DEMO').map(c => insignia(nombreComando(c.nombre), c.nombre === 'DETENER' ? 'bad' : 'acc'))),
       el('p', { class: 'adm-nota' }, 'DETENER siempre está disponible. Al terminar el tiempo, la unidad se detiene sola y tu sesión se cierra.')),
   );
 }

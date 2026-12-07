@@ -1,8 +1,9 @@
-import { http } from './api.js?v=14';
-import { el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, fmt, accion, cuentaRegresiva } from './admin-ui.js?v=14';
+import { http } from './api.js?v=15';
+import { nombreComando } from './format.js?v=15';
+import { el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, fmt, accion, cuentaRegresiva } from './admin-ui.js?v=15';
 
 const NO_PERMITIDOS = new Set(['DEMO', 'DETENER']);
-const bonito = s => String(s ?? '').replace(/_/g, ' ');
+const bonito = s => nombreComando(s);
 const TIPO = { ACTIVA: 'ok', TERMINADA: '', EXPIRADA: 'warn', CANCELADA: 'warn' };
 
 export async function vistaInvitados(out, ctx) {

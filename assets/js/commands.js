@@ -1,5 +1,5 @@
-import * as api from './api.js?v=14';
-import { CONFIG, NOMBRES } from './config.js?v=14';
+import * as api from './api.js?v=15';
+import { CONFIG, NOMBRES } from './config.js?v=15';
 
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim().toLowerCase();
 

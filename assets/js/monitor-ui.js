@@ -1,4 +1,4 @@
-import { fecha, hora } from './format.js?v=14';
+import { fecha, hora, nombreComando } from './format.js?v=15';
 
 const $ = id => document.getElementById(id);
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim().toLowerCase();
@@ -26,7 +26,7 @@ export function renderUltimo(u, vehiculo) {
   const [glifo, grupo] = ICONOS[norm(u.comando)] ?? ['●', 'fun'];
   $('ult-icono').textContent = glifo;
   $('ult-icono').className = 'ult-icono ic-' + grupo;
-  $('ult-nombre').textContent = String(u.comando).replace(/_/g, ' ');
+  $('ult-nombre').textContent = nombreComando(u.comando);
   $('ult-fecha').textContent = fecha(u.marca);
   $('ult-hora').textContent = hora(u.marca);
   $('ult-fuente').textContent = `${u.codigo != null ? 'Código ' + u.codigo + ' · ' : ''}Fuente: ${u.fuente}`;
@@ -70,7 +70,7 @@ export function renderTabla(filas) {
   filas.forEach((f, i) => {
     const tr = document.createElement('tr');
     if (i === 0) tr.className = 'nueva';
-    [String(i + 1), String(f.comando).replace(/_/g, ' '), fecha(f.marca), hora(f.marca)].forEach(texto => {
+    [String(i + 1), nombreComando(f.comando), fecha(f.marca), hora(f.marca)].forEach(texto => {
       const td = document.createElement('td');
       td.textContent = texto;
       tr.append(td);

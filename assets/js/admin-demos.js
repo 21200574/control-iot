@@ -1,10 +1,11 @@
-import { http } from './api.js?v=14';
-import { el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, accion } from './admin-ui.js?v=14';
+import { http } from './api.js?v=15';
+import { nombreComando } from './format.js?v=15';
+import { el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, accion } from './admin-ui.js?v=15';
 
 // Mismos límites que el servidor (demos_router.py); el servidor vuelve a validar todo.
 const MAX_PASOS = 50, MIN_DUR = 200, MAX_DUR = 10000, MAX_PAUSA = 10000, MAX_TOTAL = 300000;
 const NO_PASO = new Set(['DEMO', 'DETENER']);
-const bonito = s => String(s ?? '').replace(/_/g, ' ');
+const bonito = s => nombreComando(s);
 
 export async function vistaDemos(out, ctx) {
   const unidades = (ctx.getUnidades() ?? []).filter(u => u.activo !== false);
