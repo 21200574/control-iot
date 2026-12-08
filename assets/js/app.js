@@ -1,19 +1,24 @@
-import { CONFIG } from './config.js?v=18';
-import * as api from './api.js?v=18';
-import * as auth from './auth.js?v=18';
-import * as ui from './ui.js?v=18';
-import { createCommands } from './commands.js?v=18';
-import { createDemo } from './demo.js?v=18';
-import { createJoystick } from './joystick.js?v=18';
-import { createSocket } from './websocket.js?v=18';
-import { startHealth } from './health.js?v=18';
-import { createNav } from './nav.js?v=18';
-import { createMonitor } from './monitor.js?v=18';
-import { createAdmin } from './admin.js?v=18';
-import { nombreComando } from './format.js?v=18';
+import { CONFIG } from './config.js?v=20';
+import * as api from './api.js?v=20';
+import * as auth from './auth.js?v=20';
+import * as ui from './ui.js?v=20';
+import { createCommands } from './commands.js?v=20';
+import { createDemo } from './demo.js?v=20';
+import { createJoystick } from './joystick.js?v=20';
+import { createSocket } from './websocket.js?v=20';
+import { startHealth } from './health.js?v=20';
+import { createNav } from './nav.js?v=20';
+import { createMonitor } from './monitor.js?v=20';
+import { createAdmin } from './admin.js?v=20';
+import { nombreComando } from './format.js?v=20';
 
 // Gemelo digital (práctica 5.4): pantallita 3D en Control (con las 4 entradas) y en Monitoreo.
 let gemelo = null;
+// Sensorial, Gestos y Voz IA (prácticas 5.1–5.3 completas): se cargan aparte y reciben la sesión,
+// el WebSocket y la salud de la API por este puente.
+let ext = null, unidadLista = null;
+const PAGINA_EXT = { sensorial: 'sensorial', gestos: 'gestos', voz: 'ia' };
+const TODAS = ['control', 'sensorial', 'gestos', 'voz', 'monitoreo', 'administracion'];
 let wsEstado = 'desconectado', apiOk = false;
 
 const $ = id => document.getElementById(id);
@@ -65,6 +70,7 @@ function onAccepted(clave) {
 }
 
 function onEvent(m) {
+  ext?.wsEvento(m);
   commands.onEvent(m);
   gemelo?.onEvent(m);
   monitor.onEvent(m);
@@ -88,7 +94,7 @@ const commands = createCommands({ onStatus, onAccepted, onDemoState: ui.setDemoB
 const demo = createDemo({ commands, onMsg: (t, clase) => ui.setAction(t, clase) });
 const monitor = createMonitor();
 const socket = createSocket({
-  onState: s => { wsEstado = s; ui.setIndicator('ws', s); monitor.onWsState(s); gemelo?.onWsState(s); },
+  onState: s => { wsEstado = s; ui.setIndicator('ws', s); monitor.onWsState(s); gemelo?.onWsState(s); ext?.wsEstado(s); },
   onEvent,
   onFalla: () => revisarAcceso(),
 });
@@ -110,6 +116,7 @@ const nav = createNav({
     if (v === 'monitoreo') monitor.activar(); else monitor.desactivar();
     if (v === 'administracion') admin.activar(); else admin.desactivar();
     if (v === 'control') recargarDemos();       // por si se editaron demos en ADMINISTRACIÓN
+    ext?.pagina(PAGINA_EXT[v] ?? null);         // al salir de una página se detiene su control
     gemelo?.alEntrarVista(v);
   },
 });
@@ -195,7 +202,7 @@ auth.onChange(async (sesion, motivo) => {
   if (sesion) {
     if (dialogo.open) dialogo.close();
     const invitado = sesion.usuario.rol === 'INVITADO';
-    nav.permitir(invitado ? ['control'] : ['control', 'monitoreo', 'administracion']);   // el invitado solo tiene CONTROL
+    nav.permitir(invitado ? ['control', 'sensorial', 'gestos', 'voz'] : TODAS);   // el invitado solo controla
     if (invitado) location.hash = '#control';
     ui.setAction('Sesión iniciada. Cargando tus vehículos…', 'info');
     admin.onSesion(sesion.usuario);
@@ -206,8 +213,9 @@ auth.onChange(async (sesion, motivo) => {
   // Sin sesión: se corta todo y se pide iniciar de nuevo
   detenerVigilante();
   gemelo?.onSesion(false);
-  nav.permitir(['control', 'monitoreo', 'administracion']);
+  nav.permitir(TODAS);
   socket.stop();
+  unidadLista = null; ext?.cerrarSesion();
   unidades = [];
   limpiarControl();
   admin.onSesion(null);
@@ -265,6 +273,7 @@ function mostrarCuenta(u) {
 
 function sinUnidad() {
   socket.stop();
+  unidadLista = null; ext?.cerrarSesion();
   limpiarControl();
   clearInterval(cuenta); cuenta = null;
   ui.setAction(
@@ -322,6 +331,7 @@ async function seleccionarUnidad(id) {
   mostrarCuenta(u);
   if (u?.nombre) monitor.setVehiculo(u.nombre);
   socket.start(auth.token());
+  unidadLista = id; ext?.sesion(auth.token(), auth.usuario(), id);
   await cargarCatalogo(id);
   if (vistaActual === 'monitoreo') monitor.activar();
 }
@@ -377,21 +387,29 @@ function init() {
   ui.enableControls(false);
   ui.setIndicator('ws', 'desconectado');
   ui.setIndicator('api', 'comprobando');
-  ui.setIndicator('db', 'sin_verificar');
   ui.setUsuario(null);
   ui.setAction('Inicia sesión para controlar el vehículo.', 'info');
-  import('./twin/twin-app.js?v=18')
+  import('./twin/twin-app.js?v=20')
     .then(m => m.iniciarGemelo({
       commands, CONFIG, auth, api, ui, onStatus,
       wsEstado: () => wsEstado, apiOk: () => apiOk,
       alInterruptor: (g, valor) => { encendido[g] = valor; deseado[g] = valor; ui.setToggle(g, valor, INTERRUPTORES[g][valor ? 'on' : 'off']); },
     }))
-    .then(g => { gemelo = g; g.alEntrarVista(vistaActual); })
+    .then(g => { gemelo = g; ext?.gemelo(g.instancia); g.alEntrarVista(vistaActual); })
     .catch(e => { console.error(e); ui.setAction(`No se pudo cargar el gemelo digital 3D: ${e.message}`, 'error'); });
   startHealth({
-    onApi: s => { ui.setIndicator('api', s); if (s !== 'comprobando') { apiOk = s === 'disponible'; gemelo?.onApi(apiOk); } },
-    onDb: s => ui.setIndicator('db', s),
+    onApi: s => { ui.setIndicator('api', s); if (s !== 'comprobando') { apiOk = s === 'disponible'; gemelo?.onApi(apiOk); ext?.api(apiOk); } },
   });
+  import('./ext/sensorial-app.js?v=20')
+    .then(m => {
+      ext = m.puente;
+      // Ponerla al día con lo que ya pasó mientras cargaba.
+      ext.wsEstado(wsEstado); ext.api(apiOk);
+      if (gemelo) ext.gemelo(gemelo.instancia);
+      if (auth.usuario() && unidadLista) ext.sesion(auth.token(), auth.usuario(), unidadLista);
+      ext.pagina(PAGINA_EXT[vistaActual] ?? null);
+    })
+    .catch(e => { console.error(e); ui.setAction(`No se pudieron cargar Sensorial, Gestos y Voz IA: ${e.message}`, 'error'); });
   abrirDialogo();
 }
 init();

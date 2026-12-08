@@ -47,7 +47,7 @@ body{font-family:var(--body);color:var(--text);-webkit-tap-highlight-color:trans
 .brand img{width:34px;height:34px;border-radius:9px;flex:none}
 .brand h1{font:700 1.05rem/1.1 var(--display);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand p{margin:0;color:var(--muted);font-size:.68rem}
-.chips{grid-area:chips;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.chips{grid-area:chips;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
 #open-access{grid-area:access}
 @media (orientation:landscape){.top{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"brand nav chips access"}}
 

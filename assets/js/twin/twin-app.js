@@ -6,11 +6,11 @@
 //          modelo se mueve SOLO con el evento WSS válido.
 // MONITOREO: la misma pantallita (se mueve de contenedor) en modo ESPEJO: sigue a la unidad por WSS.
 // Cambiar de entrada, de modo o de vista envía DETENER.
-import { CLAVE_A_NOMBRE } from './twin-config.js?v=18';
-import { montarGemelo, MODOS } from './mini-gemelo.js?v=18';
-import { crearFuenteGestos } from './fuentes/fuente-gestos.js?v=18';
-import { crearFuenteGiro } from './fuentes/fuente-giro.js?v=18';
-import { crearFuenteVoz } from './fuentes/fuente-voz.js?v=18';
+import { CLAVE_A_NOMBRE } from './twin-config.js?v=20';
+import { montarGemelo, MODOS } from './mini-gemelo.js?v=20';
+import { crearFuenteGestos } from './fuentes/fuente-gestos.js?v=20';
+import { crearFuenteGiro } from './fuentes/fuente-giro.js?v=20';
+import { crearFuenteVoz } from './fuentes/fuente-voz.js?v=20';
 
 const $ = id => document.getElementById(id);
 const TRADUCIR = { cabina_izquierda: 'pala_cerrar', cabina_derecha: 'pala_abrir', pala_subir: 'brazo_arriba', pala_bajar: 'brazo_abajo' };
@@ -180,8 +180,13 @@ export async function iniciarGemelo(ctx) {
       else if (vista === 'monitoreo') {
         detenerTodo('cambio a Monitoreo'); fuentes[activa].desactivar(); activa = 'joystick'; mostrarFuente('joystick');
         gemelo.mover($('slot-monitor')); gemelo.espejo(); gemelo.reanudar(); pintarModo();
+      } else if (['sensorial', 'gestos', 'voz'].includes(vista)) {
+        // Sensorial, Gestos y Voz IA manejan el modelo ellas mismas (ext/gemelo.js): aquí se deja en DEMO.
+        detenerTodo(`cambio a ${vista}`); fuentes[activa].desactivar(); activa = 'joystick'; mostrarFuente('joystick');
+        gemelo.mover($('slot-ext')); gemelo.usarDemo(); gemelo.reanudar(); pintarModo();
       } else gemelo.pausar();
     },
+    instancia: gemelo,            // la misma escena 3D, para Sensorial, Gestos y Voz IA
     onEvent(m) {
       gemelo.evento(m);
       if (m?.tipo === 'movimiento_manual' && Number(m.id_vehiculo) === Number(CONFIG.VEHICLE_ID) && !enDemo()) {

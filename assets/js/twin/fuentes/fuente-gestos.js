@@ -1,11 +1,11 @@
 // Entrada 2: GESTOS por visión por computadora (práctica 5.1). Misma lógica: MediaPipe Hand Landmarker,
 // conteo de dedos por mano y el controlador con estabilidad, pérdida de mano = DETENER y rearme manual.
 // La cámara solo se abre aquí y se cierra al cambiar de entrada; el video no se graba ni se transmite.
-import { CONFIG_GESTOS } from '../../entradas/gestos/config-gestos.js?v=18';
-import { crearCamara, compatible } from '../../entradas/gestos/camera.js?v=18';
-import { crearRastreador } from '../../entradas/gestos/hand-tracker.js?v=18';
-import { clasificarMano } from '../../entradas/gestos/gesture-engine.js?v=18';
-import { crearControlador, ESTADOS } from '../../entradas/gestos/command-controller.js?v=18';
+import { CONFIG_GESTOS } from '../../entradas/gestos/config-gestos.js?v=20';
+import { crearCamara, compatible } from '../../entradas/gestos/camera.js?v=20';
+import { crearRastreador } from '../../entradas/gestos/hand-tracker.js?v=20';
+import { clasificarMano } from '../../entradas/gestos/gesture-engine.js?v=20';
+import { crearControlador, ESTADOS } from '../../entradas/gestos/command-controller.js?v=20';
 
 const TEXTO = { uno: '☝ 1 dedo', dos: '✌ 2 dedos', tres: '3 dedos', abierta: '✋ mano abierta', puno: '✊ puño (reposo)', ambiguo: '¿?' };
 

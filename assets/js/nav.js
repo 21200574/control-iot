@@ -1,7 +1,10 @@
-const VISTAS = ['control', 'monitoreo', 'administracion'];
-const TITULOS = { control: 'Control IoT', monitoreo: 'Monitoreo IoT', administracion: 'Administración IoT' };
+const VISTAS = ['control', 'sensorial', 'gestos', 'voz', 'monitoreo', 'administracion'];
+const TITULOS = {
+  control: 'Control IoT', sensorial: 'Control sensorial · Control IoT', gestos: 'Control por gestos · Control IoT',
+  voz: 'Control por voz · Control IoT', monitoreo: 'Monitoreo IoT', administracion: 'Administración IoT',
+};
 
-// Navegación por hash (#control / #monitoreo / #administracion): funciona en la subruta de GitHub Pages.
+// Navegación por hash (#control / #sensorial / #gestos / #voz / #monitoreo / #administracion): funciona en la subruta de GitHub Pages.
 export function createNav({ onChange }) {
   const app = document.querySelector('.app');
   const enlaces = document.querySelectorAll('.nav-vistas a');

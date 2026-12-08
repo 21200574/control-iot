@@ -1,9 +1,9 @@
-import { http } from './api.js?v=18';
-import { nombreComando } from './format.js?v=18';
+import { http } from './api.js?v=20';
+import { nombreComando } from './format.js?v=20';
 import {
   el, bloque, tabla, boton, botonConfirmar, campo, selector, insignia, kpi, fmt,
   accion, pedir, graficaBarras, ranking, cuentaRegresiva,
-} from './admin-ui.js?v=18';
+} from './admin-ui.js?v=20';
 
 const si = (v, ok = 'Sí', no = 'No') => insignia(v ? ok : no, v ? 'ok' : '');
 const ROL_TIPO = { ADMIN: 'acc', USUARIO: 'orq', INVITADO: 'warn' };
@@ -48,7 +48,7 @@ export async function resumen(out, ctx) {
             insignia(`✖ Errores: ${aud.ERROR ?? 0}`, 'bad')),
           el('p', { class: 'adm-nota' }, 'Cada login, movimiento, demo, sesión de invitado y acceso denegado queda registrado.')),
       ),
-      el('p', { class: 'adm-nota' }, 'Se actualiza solo cada 20 segundos. Los indicadores de conectividad (WSS, API y RDS) están arriba.'),
+      el('p', { class: 'adm-nota' }, 'Se actualiza solo cada 20 segundos. Los indicadores de conectividad (WSS y API) están arriba.'),
     );
   };
 

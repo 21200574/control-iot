@@ -7,11 +7,11 @@
 //   g.local('AVANZAR', 'joystick', 0)   // DEMO / modo local: solo el simulador
 //   g.evento(mensajeWSS)                // REAL: solo eventos WSS válidos mueven el modelo
 //   g.usarDemo() · g.armarReal() · g.espejo() · g.falla(motivo) · g.luz(true)
-import { MEDIDAS, LIMITES, VELOCIDADES, MOVIMIENTOS, SYNC } from './twin-config.js?v=18';
-import { crearMovimiento } from './twin-motion.js?v=18';
-import { crearSync, MODOS, POSE } from './twin-sync.js?v=18';
-import { construirExcavadora } from './twin-model.js?v=18';
-import { crearVisor } from './twin-view.js?v=18';
+import { MEDIDAS, LIMITES, VELOCIDADES, MOVIMIENTOS, SYNC } from './twin-config.js?v=20';
+import { crearMovimiento } from './twin-motion.js?v=20';
+import { crearSync, MODOS, POSE } from './twin-sync.js?v=20';
+import { construirExcavadora } from './twin-model.js?v=20';
+import { crearVisor } from './twin-view.js?v=20';
 
 const ETIQUETA = {
   AVANZAR: 'AVANZAR', RETROCEDER: 'RETROCEDER', GIRAR_IZQUIERDA: 'GIRAR BRAZO IZQUIERDA', GIRAR_DERECHA: 'GIRAR BRAZO DERECHA',

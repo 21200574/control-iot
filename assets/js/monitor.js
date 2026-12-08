@@ -1,7 +1,7 @@
-import { CONFIG } from './config.js?v=18';
-import * as api from './api.js?v=18';
-import { parseMarca } from './format.js?v=18';
-import * as vista from './monitor-ui.js?v=18';
+import { CONFIG } from './config.js?v=20';
+import * as api from './api.js?v=20';
+import { parseMarca } from './format.js?v=20';
+import * as vista from './monitor-ui.js?v=20';
 
 const MAX_FILAS = 10;
 const ESPERA_MS = 150;   // agrupa ráfagas de eventos en una sola consulta

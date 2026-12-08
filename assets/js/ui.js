@@ -14,6 +14,7 @@ export function setIndicator(tipo, estado) {
   const d = INDICADORES[tipo]?.[estado];
   if (!d) return;
   const el = $('ind-' + tipo);
+  if (!el) return;                                  // indicador quitado de la cabecera
   el.className = 'chip ' + d[2];
   el.querySelector('.ind-state').textContent = `${d[0]} ${d[1]}`;
 }
